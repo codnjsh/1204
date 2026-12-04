@@ -1,8 +1,27 @@
-html, body {
-  margin: 0;
-  padding: 0;
-}
-
-canvas {
-  display: block;
-}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0d0f2a; color: #f1ecdc; font-family: 'IBM Plex Sans KR', sans-serif; }
+#app { display: flex; min-height: 100vh; }
+#panel { width: 340px; flex: none; padding: 16px; background: #14173f; overflow-y: auto; max-height: 100vh; }
+h1 { margin: 0 0 8px; font-size: 20px; letter-spacing: .08em; }
+h3 { margin: 18px 0 8px; font-size: 13px; color: #a3a1c8; }
+section { border-top: 1px solid rgba(205,210,255,.14); }
+label { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 13px; }
+label.check { flex-direction: row; align-items: center; gap: 8px; }
+input[type=text], select, textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(205,210,255,.3); background: #1b1f4c; color: #fff; font: inherit; }
+input[type=range] { width: 100%; accent-color: #6fb8ff; }
+button { padding: 8px 14px; border-radius: 8px; border: 0; background: #6fb8ff; color: #0b1430; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { filter: brightness(1.1); }
+.row { display: flex; gap: 8px; }
+.hint { font-size: 12px; color: #aeacd0; line-height: 1.5; margin-top: 6px; }
+#results { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#results button { width: 100%; text-align: left; background: #191c46; color: #f1ecdc; border: 1px solid rgba(205,210,255,.2); font-weight: 400; }
+#results .synced { color: #f6c08a; font-size: 12px; }
+#results .nosync { color: #ffb0a6; font-size: 12px; }
+#swatches { display: flex; gap: 8px; margin: 8px 0; }
+#swatches button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
+#themes { display: flex; flex-wrap: wrap; gap: 6px; }
+main { flex: 1; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+#stage canvas { width: 100% !important; height: auto !important; border-radius: 12px; display: block; }
+#bar { display: flex; align-items: center; gap: 10px; }
+#bar input[type=range] { flex: 1; }
+#timeLabel { font-size: 12px; color: #a3a1c8; white-space: nowrap; }
