@@ -1,41 +1,162 @@
+
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiKARAoke</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiKARAoke — Dreamy Music Studio</title>
+
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 </head>
+
 <body>
 <div id="app">
 
-  <!-- 왼쪽: 컨트롤 패널 (각 입력의 id = sketch.js의 S 객체 키 이름. 같으면 자동 연결됨) -->
-  <aside id="panel">
-    <h1>MiKARAoke</h1>
+  <!-- BRAND HEADER -->
+  <header id="brandHeader">
+    <div class="brand-lockup">
+      <div class="brand-orb">♫</div>
+      <div>
+        <h1>MiKARAoke</h1>
+        <div class="brand-subtitle">YOUR MUSIC, YOUR LITTLE UNIVERSE</div>
+      </div>
+    </div>
 
-    <section>
+    <div class="header-status">
+      <span class="status-dot"></span>
+      DREAMY STUDIO
+    </div>
+  </header>
+
+
+  <!-- MAIN PREVIEW -->
+  <main>
+
+    <div class="preview-heading">
+      <div>
+        <div class="eyebrow">NOW IN YOUR STUDIO</div>
+        <div class="preview-caption">A little space for music and memories</div>
+      </div>
+      <div class="preview-caption">16:9 · LIVE PREVIEW</div>
+    </div>
+
+    <div id="stage"></div>
+
+    <div id="bar">
+      <button type="button" id="playBtn">재생</button>
+      <button type="button" id="stopBtn">정지</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span id="timeLabel">00:00 / 00:24</span>
+    </div>
+
+  </main>
+
+
+  <!-- CONTROL HEADING -->
+  <div class="control-heading">
+    <div>
+      <div class="eyebrow">CREATE YOUR SCENE</div>
+      <h2>Studio Controls</h2>
+      <p>음악과 가사를 원하는 분위기로 꾸며 보세요.</p>
+    </div>
+
+    <nav class="glass-nav">
+      <a href="#music">♫ 음악</a>
+      <a href="#lyrics">가사</a>
+      <a href="#design">디자인</a>
+      <a href="#motion">모션</a>
+      <a href="#themeSection">테마</a>
+      <a href="#save">저장</a>
+    </nav>
+  </div>
+
+
+  <!-- SETTINGS -->
+  <aside id="panel">
+
+    <!-- 1. MUSIC -->
+    <section id="music">
       <h3>1. 음악 불러오기</h3>
-      <input type="file" id="audioFile" accept=".mp3,.wav,audio/mpeg,audio/wav">
-      <div id="audioName" class="hint">음원 파일(mp3 · wav)을 올려 주세요. 없으면 샘플 가사 24초만 재생돼요.</div>
+
+      <div class="row mode-row">
+        <button type="button" id="fileMode" class="active">파일 업로드</button>
+        <button type="button" id="youtubeMode">YouTube</button>
+      </div>
+
+      <div id="fileSection">
+        <input type="file" id="audioFile"
+          accept=".mp3,.wav,audio/mpeg,audio/wav">
+
+        <div id="audioName" class="hint">
+          음원 파일(mp3 · wav)을 올려 주세요.
+        </div>
+      </div>
+
+      <div id="youtubeSection" hidden>
+        <div class="row">
+          <input type="text" id="ytQuery"
+            placeholder="YouTube에서 곡명 또는 가수 검색">
+          <button type="button" id="ytBtn">검색</button>
+        </div>
+
+        <div id="youtubeStatus" class="hint">
+          YouTube에서 노래를 검색해 주세요.
+        </div>
+
+        <div id="youtubePlayerWrap">
+          <div id="youtubePlayer"></div>
+        </div>
+
+        <ul id="ytResults"></ul>
+      </div>
     </section>
 
-    <section>
-      <h3>2. 싱크 가사 (LRCLIB)</h3>
-      <div class="row"><input type="text" id="q" placeholder="곡명 또는 가수명"><button id="searchBtn">검색</button></div>
+
+    <!-- 2. LYRICS -->
+    <section id="lyrics">
+      <h3>2. 싱크 가사 · LRCLIB</h3>
+
+      <div class="row">
+        <input type="text" id="q" placeholder="곡명 또는 가수명">
+        <button type="button" id="searchBtn">검색</button>
+      </div>
+
       <div id="msg" class="hint"></div>
       <ul id="results"></ul>
+
       <details>
         <summary>LRC 직접 붙여넣기</summary>
-        <textarea id="lrcText" rows="5" placeholder="[00:12.30] 첫 번째 가사&#10;[00:16.80] 두 번째 가사"></textarea>
-        <button id="lrcApply">적용</button>
+
+        <textarea id="lrcText" rows="5"
+          placeholder="[00:12.30] 첫 번째 가사&#10;[00:16.80] 두 번째 가사"></textarea>
+
+        <button type="button" id="lrcApply">적용</button>
       </details>
+
+      <label>
+        가사 싱크 보정 (초)
+        <input type="range" id="lyricOffset"
+          min="-10" max="10" step="0.1" value="0">
+      </label>
+
+      <div class="hint">
+        가사가 늦게 나오면 +, 빨리 나오면 − 쪽으로 옮겨 주세요.
+        (YouTube 영상은 원곡과 길이가 다를 수 있어요)
+      </div>
     </section>
 
-    <section>
-      <h3>3. 디자인</h3>
-      <label>배경
+
+    <!-- 3. DESIGN -->
+    <section id="design">
+      <h3>3. 디자인 · Visual Style</h3>
+
+      <label>
+        배경
         <select id="bg">
           <option value="night">도시 야경</option>
           <option value="led">네온 글로우</option>
@@ -44,21 +165,59 @@
           <option value="palette">앨범 팔레트</option>
         </select>
       </label>
-      <label>단색 배경 색 <input type="color" id="bgColor"></label>
-      <label>앨범 커버 <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp"></label>
+
+      <label>
+        단색 배경 색
+        <input type="color" id="bgColor">
+      </label>
+
+      <label>
+        앨범 커버
+        <input type="file" id="coverFile"
+          accept="image/jpeg,image/png,image/webp">
+      </label>
+
       <div id="swatches"></div>
-      <button id="applyPalette" hidden>팔레트 한 번에 적용</button>
+
+      <button type="button" id="applyPalette" hidden>
+        팔레트 한 번에 적용
+      </button>
+
       <div id="coverMsg" class="hint"></div>
-      <label>폰트 <select id="font"></select></label>
-      <label>가사 색 <input type="color" id="color"></label>
-      <label>글자 크기 <input type="range" id="size" min="24" max="110"></label>
-      <label>가로 위치 <input type="range" id="posX" min="0" max="100"></label>
-      <label>세로 위치 <input type="range" id="posY" min="0" max="100"></label>
+
+      <label>
+        폰트
+        <select id="font"></select>
+      </label>
+
+      <label>
+        가사 색
+        <input type="color" id="color">
+      </label>
+
+      <label>
+        글자 크기
+        <input type="range" id="size" min="24" max="110">
+      </label>
+
+      <label>
+        가로 위치
+        <input type="range" id="posX" min="0" max="100">
+      </label>
+
+      <label>
+        세로 위치
+        <input type="range" id="posY" min="0" max="100">
+      </label>
     </section>
 
-    <section>
-      <h3>4. 모션</h3>
-      <label>가사 등장 방식
+
+    <!-- 4. MOTION -->
+    <section id="motion">
+      <h3>4. 모션 · Animation</h3>
+
+      <label>
+        가사 등장 방식
         <select id="display">
           <option value="whole">한 줄씩 등장</option>
           <option value="fill">노래방식 색 채우기</option>
@@ -67,8 +226,14 @@
           <option value="slide">아래에서 올라오기</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="showNext"> 다음 가사 미리보기</label>
-      <label>가사 움직임
+
+      <label class="check">
+        <input type="checkbox" id="showNext">
+        다음 가사 미리보기
+      </label>
+
+      <label>
+        가사 움직임
         <select id="motion">
           <option value="none">없음</option>
           <option value="shake">좌우 흔들림</option>
@@ -78,41 +243,77 @@
           <option value="flicker">네온 깜빡임</option>
         </select>
       </label>
-      <label>속도 <input type="range" id="speed" min="1" max="10"></label>
-      <label>강도 <input type="range" id="intensity" min="0" max="100"></label>
-      <label class="check"><input type="checkbox" id="bassOn"> 베이스에 반응 (음원 업로드 시 실제 저음)</label>
-      <label>베이스 반응 세기 <input type="range" id="bassAmt" min="0" max="100"></label>
-      <label>비주얼라이저
-        <select id="viz"><option value="none">없음</option><option value="bars">주파수 막대</option><option value="wave">파형</option></select>
+
+      <label>
+        속도
+        <input type="range" id="speed" min="1" max="10">
       </label>
-      <label>비주얼라이저 색 <input type="color" id="vizColor"></label>
-      <label>민감도 <input type="range" id="vizSens" min="0" max="100"></label>
+
+      <label>
+        강도
+        <input type="range" id="intensity" min="0" max="100">
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="bassOn">
+        베이스에 반응 (파일 업로드 시 실제 저음 · YouTube는 가상 박자)
+      </label>
+
+      <label>
+        베이스 반응 세기
+        <input type="range" id="bassAmt" min="0" max="100">
+      </label>
+
+      <label>
+        비주얼라이저
+        <select id="viz">
+          <option value="none">없음</option>
+          <option value="bars">주파수 막대</option>
+          <option value="wave">파형</option>
+        </select>
+      </label>
+
+      <label>
+        비주얼라이저 색
+        <input type="color" id="vizColor">
+      </label>
+
+      <label>
+        민감도
+        <input type="range" id="vizSens" min="0" max="100">
+      </label>
     </section>
 
-    <section>
-      <h3>5. 추천 테마</h3>
+
+    <!-- 5. THEMES -->
+    <section id="themeSection">
+      <h3>5. 추천 테마 · Presets</h3>
+
       <div id="themes"></div>
       <div id="themeDesc" class="hint"></div>
     </section>
 
-    <section>
-      <h3>6. 저장</h3>
-      <input type="text" id="fileName" placeholder="파일 이름 (예: my_lyric_video)">
-      <button id="savePng">현재 장면 PNG로 저장</button>
-    </section>
-  </aside>
 
-  <!-- 오른쪽: p5 캔버스 + 재생바 -->
-  <main>
-    <div id="stage"></div>
-    <div id="bar">
-      <button id="playBtn">재생</button>
-      <button id="stopBtn">정지</button>
-      <input type="range" id="seek" min="0" max="1000" value="0">
-      <span id="timeLabel">0:00 / 0:24</span>
-    </div>
-  </main>
+    <!-- 6. EXPORT -->
+    <section id="save">
+      <h3>6. 저장 · Export</h3>
+
+      <input type="text" id="fileName"
+        placeholder="파일 이름 (예: my_lyric_video)">
+
+      <button type="button" id="savePng">
+        현재 장면 PNG로 저장
+      </button>
+    </section>
+
+  </aside>
 </div>
+
+
+<!-- Script order matters:
+     sketch.js first, YouTube API second -->
 <script src="sketch.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+
 </body>
 </html>
