@@ -1,4 +1,4 @@
 // 배경 담당
 function drawBackground() {
-  background(220);
+  background(135, 168, 50);
 }
