@@ -24,7 +24,9 @@ const W = 960, H = 540;
 // ★ 여기에 YouTube Data API v3 키를 넣으세요 (Google Cloud Console → Credentials)
 // 키는 꼭 'Websites' 제한(http://localhost:8000/*)과 'YouTube Data API v3' 제한을 걸어 주세요.
 // GitHub 등에 공개 저장소로 올릴 때는 키를 지우고 올려요.
-const YT_API_KEY = 'AIzaSyC9E-xksGlvfAMFV_ZPXiwn-ZQF-WJpBXY';
+
+// 카카오에서 보낸 API 쓰시면 됌
+const YT_API_KEY = '';
 
 // ---------- 1. 데이터 ----------
 const SAMPLE_DUR = 24;
