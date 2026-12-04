@@ -8,6 +8,6 @@ function updatePlayer() {
 }
 
 function drawPlayer() {
-  fill(50, 100, 255);
+  fill(250, 100, 100);
   circle(playerX, playerY, 40);
 }
