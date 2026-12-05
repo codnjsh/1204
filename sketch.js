@@ -26,7 +26,9 @@ const W = 960, H = 540;
 // GitHub 등에 공개 저장소로 올릴 때는 키를 지우고 올려요.
 
 // 카카오에서 보낸 API 쓰시면 됌
-const YT_API_KEY = '';
+
+const YT_API_KEY = ''; // local only; do not commit a real key
+function getYTKey() { return ($('ytKey')?.value.trim() || YT_API_KEY).trim(); }
 
 // ---------- 1. 데이터 ----------
 const SAMPLE_DUR = 24;
@@ -40,6 +42,7 @@ const SAMPLE_LYRICS = [
 ];
 
 const FONTS = [
+  { name: 'IBM Plex Sans KR', label: 'IBM Plex Sans KR (기본 고딕)' },
   { name: 'Black Han Sans', label: '검은고딕 (굵고 강하게)' },
   { name: 'Do Hyeon', label: '도현 (깔끔한 레트로)' },
   { name: 'Jua', label: '주아 (둥글고 귀엽게)' },
@@ -96,6 +99,7 @@ const S = {
   lyricOffset: 0 // 가사 싱크 보정(초). + 이면 가사가 더 빨리 나와요
 };
 
+Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:100,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'stretch',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null});
 let lyrics = SAMPLE_LYRICS; // 현재 가사 [{at, text}]
 let customLyrics = false;   // LRC로 바꿨는지
 let t = 0;                  // 재생 위치(초)
@@ -124,12 +128,13 @@ window.onYouTubeIframeAPIReady = function () {
     events: {
       onReady: function () {
         ytReady = true;
-        if (pendingVideoId) {
+        if (pendingVideoId && audioSource === 'youtube') {
           ytPlayer.loadVideoById(pendingVideoId);
           pendingVideoId = null;
         }
       },
       onStateChange: function (event) {
+        if (audioSource !== 'youtube') return;
         if (event.data === YT.PlayerState.PLAYING) {
           playing = true;
           ytDuration = ytPlayer.getDuration() || 0;
@@ -164,28 +169,16 @@ window.onYouTubeIframeAPIReady = function () {
 
 // ---------- 3. p5 기본 함수 ----------
 function setup() {
-  const c = createCanvas(W, H);
-  c.parent('stage');
-  pixelDensity(1);
-  buildFontOptions();
-  buildThemeButtons();
-  bindControls();
-  bindActions();
-  FONTS.forEach(f => document.fonts && document.fonts.load('20px "' + f.name + '"'));
-  syncUI();
+  const c = createCanvas(W, H); c.parent('stage'); pixelDensity(1);
+  AssetEngine.init();
 }
-
 function draw() {
-  const dt = deltaTime / 1000;
-  clock += dt;
-  updateTime(dt);
-  updateAudioData();
+  const dt = Math.min(.1, (deltaTime || 16) / 1000);
+  clock += dt; updateTime(dt); updateAudioData();
+  const ln = currentLine();
+  Studio.follow(ln.idx);
   const ctx = drawingContext;
-  const line = currentLine();
-  const m = motionValues();
-  drawBackground(ctx);
-  drawViz(ctx);
-  drawLyrics(ctx, line, m);
+  Studio.render(ctx, ln);
   updateBar();
 }
 
@@ -245,10 +238,11 @@ function restart() {
 function currentLine() {
   const D = duration();
   const tt = t + (S.lyricOffset || 0); // 싱크 보정 적용
-  let idx = 0;
+  let idx = -1;
   for (let i = 0; i < lyrics.length; i++) {
     if (tt >= lyrics[i].at) idx = i;
   }
+  if (idx < 0) return {idx:-1,text:'',next:'',prog:0,fill:0,localTime:Math.max(0,tt),span:Math.max(.001,lyrics[0].at)};
   const start = lyrics[idx].at;
   const end = idx + 1 < lyrics.length ? lyrics[idx + 1].at : D;
   const span = Math.max(0.001, end - start);
@@ -257,6 +251,8 @@ function currentLine() {
   const sing = Math.min(span, Math.max(1.2, Array.from(text).length * 0.3));
   return {
     idx: idx,
+    localTime: Math.max(0, Math.min(span, tt - start)),
+    span: span,
     text: text,
     next: idx + 1 < lyrics.length ? lyrics[idx + 1].text : '',
     prog: clamp01((tt - start) / span),
@@ -276,7 +272,11 @@ function parseLRC(lrc) {
       out.push({ at: +st[1] * 60 + parseFloat(st[2]), text: text });
     });
   });
-  return out.sort(function (a, b) { return a.at - b.at; });
+  out.sort((a,b)=>a.at-b.at);
+  const unique=[];
+  for(const row of out) { const last=unique[unique.length-1]; if(last && last.at===row.at) last.text=[last.text,row.text].filter(Boolean).join(' / '); else unique.push(row); }
+  if(unique.length && unique[0].at>0) unique.unshift({at:0,text:''});
+  return unique;
 }
 
 // ---------- 5. 오디오 · 베이스 ----------
@@ -290,8 +290,10 @@ function loadAudioFile(file) {
 
   // 2) YouTube 정지 → 기존 오디오 해제 → 로컬 모드로 전환
   if (ytPlayer && ytReady) ytPlayer.pauseVideo();
+  pendingVideoId=null;
   releaseAudio();
   audioSource = 'local';
+  $('playerDock').hidden=true;
   setYt('MP3/WAV 파일을 사용 중입니다.');
 
   audioUrl = URL.createObjectURL(file);
@@ -769,7 +771,7 @@ function extractPalette(img) {
 // 뽑은 팔레트를 화면(스와치)에 보여주고 S.palette에 저장 — 파일/YouTube 둘 다 공유
 function showPalette(pal) {
   S.palette = pal;
-  $('coverMsg').textContent = '대표 색 5개를 뽑았어요. 색을 누르면 가사 색이 바뀌어요.';
+  $('coverMsg').textContent = '대표 색 5개를 뽑았어요. 색을 누르면 선택한 항목에 적용돼요.';
   const box = $('swatches');
   box.innerHTML = '';
 
@@ -778,7 +780,7 @@ function showPalette(pal) {
     b.style.background = hex;
     b.title = hex;
     b.onclick = function () {
-      S.color = hex;
+      S[$('paletteTarget').value] = hex;
       syncUI();
     };
     box.appendChild(b);
@@ -897,6 +899,7 @@ function applyLRC(text) {
   }
 
   lyrics = L;
+  Studio.resetLyrics();
   customLyrics = true;
   t = 0;
 
@@ -920,7 +923,8 @@ function searchYouTube() {
   const q = $('ytQuery').value.trim();
   if (!q) return;
 
-  if (!YT_API_KEY || YT_API_KEY === 'Holder') {
+  const apiKey = getYTKey();
+  if (!apiKey || apiKey === 'Holder') {
     setYt('YouTube API 키를 설정해 주세요. (sketch.js 맨 위 YT_API_KEY)');
     return;
   }
@@ -934,7 +938,7 @@ function searchYouTube() {
     '&videoEmbeddable=true' +
     '&maxResults=8' +
     '&q=' + encodeURIComponent(q) +
-    '&key=' + encodeURIComponent(YT_API_KEY);
+    '&key=' + encodeURIComponent(apiKey);
 
   fetch(url)
     .then(function (r) {
@@ -1003,6 +1007,7 @@ function selectYouTubeVideo(videoId, title) {
   releaseAudio(); // 먼저 로컬 오디오를 정리하고 (playing/t 초기화 포함)
 
   audioSource = 'youtube';
+  $('playerDock').hidden=false;
   selectedVideoId = videoId;
   ytDuration = 0;
   t = 0;
@@ -1070,7 +1075,7 @@ function buildThemeButtons() {
       $('themeDesc').textContent = th.desc;
       delete th.name;
       delete th.desc;
-      Object.assign(S, th); // 적용 후에도 디자인·모션 탭에서 개별 수정 가능
+      Studio.applyTheme(th); // legacy presets are adapted to the expanded controls
       syncUI();
     };
 
@@ -1089,9 +1094,8 @@ function bindControls() {
       else if (el.type === 'range' || el.type === 'number') S[key] = Number(el.value);
       else S[key] = el.value;
 
-      if (key === 'posX') {
-        S.align = S.posX < 34 ? 'left' : S.posX > 66 ? 'right' : 'center';
-      }
+      if (key !== 'lyricOffset') { Studio.pause(); Studio.commit(); }
+      Studio.refresh();
     };
 
     el.addEventListener('input', upd);
@@ -1100,6 +1104,7 @@ function bindControls() {
 }
 
 function syncUI() {
+  Studio.normalize();
   Object.keys(S).forEach(function (key) {
     const el = $(key);
     if (!el || S[key] == null) return;
@@ -1107,6 +1112,7 @@ function syncUI() {
     if (el.type === 'checkbox') el.checked = !!S[key];
     else el.value = S[key];
   });
+  Studio.commit(); Studio.refresh();
 }
 
 function bindActions() {
@@ -1123,6 +1129,7 @@ function bindActions() {
   on('applyPalette', 'click', function () {
     S.bg = 'palette';
     S.color = (S.palette || DEFAULT_PALETTE)[0];
+    S.accent = (S.palette || DEFAULT_PALETTE)[2];
     syncUI();
   });
 
@@ -1152,6 +1159,7 @@ function bindActions() {
     if (audio) audio.pause();
 
     audioSource = selectedVideoId ? 'youtube' : 'sample';
+    $('playerDock').hidden=audioSource!=='youtube';
     playing = false;
     t = (audioSource === 'youtube' && ytPlayer && ytReady)
       ? (ytPlayer.getCurrentTime() || 0)
@@ -1168,8 +1176,10 @@ function bindActions() {
     setActive('youtubeMode', false);
 
     if (ytPlayer && ytReady) ytPlayer.pauseVideo();
+    pendingVideoId=null;
 
     audioSource = audio ? 'local' : 'sample';
+    $('playerDock').hidden=true;
     playing = false;
     t = audio ? audio.currentTime : 0;
 
@@ -1289,3 +1299,5 @@ function fmt(seconds) {
   return String(min).padStart(2, '0') + ':' +
     String(sec).padStart(2, '0');
 }
+// Asset expansion UI is initialized independently of the canvas.
+Studio.init();
