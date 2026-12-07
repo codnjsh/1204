@@ -25,21 +25,26 @@ const W = 960, H = 540;
 // 키는 꼭 'Websites' 제한(http://localhost:8000/*)과 'YouTube Data API v3' 제한을 걸어 주세요.
 // GitHub 등에 공개 저장소로 올릴 때는 키를 지우고 올려요.
 
-// 카카오에서 보낸 API 쓰시면 됌
+// 카카오에서 보낸 API 쓰시면 됨
 
 const YT_API_KEY = ''; // local only; do not commit a real key
 function getYTKey() { return ($('ytKey')?.value.trim() || YT_API_KEY).trim(); }
 
 // ---------- 1. 데이터 ----------
 const SAMPLE_DUR = 24;
-const SAMPLE_LYRICS = [
-  { at: 0, text: '불 꺼진 방, 화면이 켜지면' },
-  { at: 4, text: '익숙한 반주가 날 불러' },
-  { at: 8, text: '마이크를 꼭 쥐고서' },
-  { at: 12, text: '오늘 밤 주인공은 나' },
-  { at: 16, text: '네온 빛 따라 흘러가' },
-  { at: 20, text: '멈추지 말고 노래해' }
-];
+function makeLine(at, parts) { // [글자, 길이(초)] 조각으로 단어 타이밍 만들기 (데모용)
+let c = at;
+return { at: at, text: parts.map(function (p) { return p[0]; }).join(''), words: parts.map(function (p) {
+const w = { start: c, end: c + p[1], text: p[0] }; c += p[1]; return w; }) };
+}
+const SAMPLE_LYRICS = finalizeLyrics([
+  makeLine(0,  [['불 ', .5], ['꺼진 ', .6], ['방, ', .7], ['화면이 ', .8], ['켜지면', 1]]),
+  makeLine(4,  [['익숙한 ', .9], ['반주가 ', .9], ['날 ', .5], ['불러', 1]]),
+  makeLine(8,  [['마이크를 ', 1.1], ['꼭 ', .5], ['쥐고서', 1.2]]),
+  makeLine(12, [['오늘 ', .7], ['밤 ', .6], ['주인공은 ', 1.2], ['나', .9]]),
+  makeLine(16, [['네온 ', .8], ['빛 ', .6], ['따라 ', .8], ['흘러가', 1.2]]),
+  makeLine(20, [['멈추지 ', 1], ['말고 ', .8], ['노래해', 1.4]])
+]);
 
 const FONTS = [
   { name: 'IBM Plex Sans KR', label: 'IBM Plex Sans KR (기본 고딕)' },
@@ -106,6 +111,7 @@ let t = 0;                  // 재생 위치(초)
 let clock = 0;              // 모션용 시계(초)
 let playing = false;
 let seeking = false;
+let flowMode = 'editor'; // 'editor' | 'play'
 
 // 오디오 (업로드한 mp3/wav)
 let audio = null, audioCtx = null, analyser = null, audioUrl = null;
@@ -119,6 +125,11 @@ let ytReady = false;
 let selectedVideoId = null;
 let pendingVideoId = null;
 let ytDuration = 0;
+// 가사 채우기 설정 — 단어 타이밍 없는 줄: 'estimate'(추정) | 'line'(줄 전체 한 번에) / 단어 있는 줄: 'smooth' | 'word'(단어 단위로 한 번에)
+const KARAOKE_FALLBACK = 'estimate', KARAOKE_WORD_STYLE = 'smooth';
+// YouTube 재생 위치 보간용
+let ytSmooth = 0, ytLastRaw = -1, ytAnchorT = 0, ytAnchorPerf = 0, ytHoldUntil = 0, ytLastT = 0;
+
 
 window.onYouTubeIframeAPIReady = function () {
   ytPlayer = new YT.Player('youtubePlayer', {
@@ -170,7 +181,9 @@ window.onYouTubeIframeAPIReady = function () {
 // ---------- 3. p5 기본 함수 ----------
 function setup() {
   const c = createCanvas(W, H); c.parent('stage'); pixelDensity(1);
-  AssetEngine.init();
+  AssetEngine.init(); 
+  if (typeof initFlow === 'function') initFlow();
+  initVideoExport();
 }
 function draw() {
   const dt = Math.min(.1, (deltaTime || 16) / 1000);
@@ -191,8 +204,35 @@ function duration() {
   return customLyrics ? lyrics[lyrics.length - 1].at + 4 : SAMPLE_DUR;
 }
 
+// YouTube getCurrentTime()은 값이 띄엄띄엄 바뀜 → 마지막 값 기준으로 시간을 흘려보내고, 새 값이 오면 부드럽게 보정
+function ytTimeSmoothed(dt, state) {
+  const raw = ytPlayer.getCurrentTime() || 0, now = performance.now();
+  const rate = (ytPlayer.getPlaybackRate && ytPlayer.getPlaybackRate()) || 1;
+  if (raw !== ytLastRaw) { ytLastRaw = raw; ytAnchorT = raw; ytAnchorPerf = now; }
+  if (state !== 1) { ytSmooth = raw; return raw; } // 1 = 재생 중. 일시정지·버퍼링은 보간 없이 그대로
+  const est = Math.min(ytAnchorT + (now - ytAnchorPerf) / 1000 * rate, ytAnchorT + 0.5);
+  const err = est - ytSmooth;
+  if (Math.abs(err) > 0.4) ytSmooth = est; else ytSmooth += dt * rate + err * 0.12;
+  return ytSmooth;
+}
+
 function updateTime(dt) {
   if (audioSource === 'youtube') {
+    if (ytPlayer && ytReady && selectedVideoId) {
+      const now = performance.now();
+      // 다른 코드가 t를 바꿨다 = 탐색(seek) → 0.4초간 플레이어의 (아직 옛날일 수 있는) 값을 무시
+      if (Math.abs(t - ytLastT) > 0.05) { ytSmooth = t; ytLastRaw = -1; ytHoldUntil = now + 400; }
+      if (now >= ytHoldUntil) {
+        const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+        if (st === 1 || st === 2 || st === 3) { // 재생 · 일시정지 · 버퍼링일 때만 읽음
+          t = ytTimeSmoothed(dt, st);
+          ytDuration = ytPlayer.getDuration() || ytDuration;
+        }
+      }
+      ytLastT = t;
+    }
+    return;
+  }{
     if (ytPlayer && ytReady && selectedVideoId && playing) {
       t = ytPlayer.getCurrentTime() || 0;
       ytDuration = ytPlayer.getDuration() || ytDuration;
@@ -235,30 +275,110 @@ function restart() {
 }
 
 // 지금 시간에 맞는 줄과 진행도 계산
+// 이분 탐색: 지금 시간에 해당하는 줄 (첫 가사 전이면 -1)
+function findLine(tt) {
+  if (!lyrics.length || tt < lyrics[0].at) return -1;
+  let lo = 0, hi = lyrics.length - 1, idx = 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (lyrics[m].at <= tt) { idx = m; lo = m + 1; } else hi = m - 1; }
+  return idx;
+}
+
+// 빈 줄(간주)을 건너뛰고 앞/뒤 가사 찾기
+function neighborText(idx, dir) {
+  for (let i = idx + dir; i >= 0 && i < lyrics.length; i += dir) if (lyrics[i].text.trim()) return lyrics[i].text;
+  return '';
+}
+
+// 단어 타이밍 → 줄 너비 대비 채움 비율(0~1)
+function wordFill(e, tt) {
+  if (!e._segs) return null;
+  let cDone = 0, cCur = 0;
+  for (const sg of e._segs) {
+    if (tt >= sg.e) { cDone = cCur = sg.c1; continue; }
+    if (tt >= sg.s) {
+      cDone = sg.c0;
+      cCur = sg.c0 + (sg.c1 - sg.c0) * (KARAOKE_WORD_STYLE === 'word' ? 1 : clamp01((tt - sg.s) / (sg.e - sg.s)));
+    }
+    break;
+  }
+  const cw = e._cw, n = cw.length - 1, i = Math.min(n, Math.floor(cCur));
+  const w = cw[i] + (i < n ? (cCur - i) * (cw[i + 1] - cw[i]) : 0);
+  return { fill: cw[n] ? clamp01(w / cw[n]) : 0, cDone: cDone, cCur: cCur };
+}
+
+// 지금 시간에 맞는 줄과 진행도 계산
 function currentLine() {
   const D = duration();
   const tt = t + (S.lyricOffset || 0); // 싱크 보정 적용
-  let idx = -1;
-  for (let i = 0; i < lyrics.length; i++) {
-    if (tt >= lyrics[i].at) idx = i;
-  }
-  if (idx < 0) return {idx:-1,text:'',next:'',prog:0,fill:0,localTime:Math.max(0,tt),span:Math.max(.001,lyrics[0].at)};
-  const start = lyrics[idx].at;
+  const idx = findLine(tt);
+  if (idx < 0) return {idx:-1,text:'',next:neighborText(-1,1),prog:0,fill:0,localTime:Math.max(0,tt),span:Math.max(.001,lyrics[0].at)};
+  const e = lyrics[idx], start = e.at;
   const end = idx + 1 < lyrics.length ? lyrics[idx + 1].at : D;
   const span = Math.max(0.001, end - start);
-  const text = lyrics[idx].text;
-  // 노래방 채우기: 줄 길이에 맞춘 예상 가창 시간 안에 다 채움 (간주가 길어도 늘어지지 않게)
-  const sing = Math.min(span, Math.max(1.2, Array.from(text).length * 0.3));
+  const n = Array.from(e.text).length;
+  const wf = wordFill(e, tt);
+  let fill;
+  if (wf) fill = wf.fill;                                  // 단어 타이밍 있음: 실제 시간대로 채움
+  else if (KARAOKE_FALLBACK === 'line') fill = tt >= start ? 1 : 0;
+  else fill = clamp01((tt - start) / Math.min(span, Math.max(1.2, n * 0.3))); // 없음: 줄 길이로 추정 (기존 방식)
   return {
     idx: idx,
     localTime: Math.max(0, Math.min(span, tt - start)),
     span: span,
-    text: text,
-    next: idx + 1 < lyrics.length ? lyrics[idx + 1].text : '',
+    text: e.text,
+    next: neighborText(idx, 1),
     prog: clamp01((tt - start) / span),
-    fill: clamp01((tt - start) / sing)
+    fill: fill,
+    exact: !!wf, cDone: wf ? wf.cDone : 0, cCur: wf ? wf.cCur : 0, n: n
   };
 }
+// 글자 폭 대략값 (한글 1 · 공백/문장부호 좁게 · 영문/숫자 중간)
+function charWeight(ch) {
+  return ch === ' ' ? 0.35 : /[.,!?'"’‘“”…~·:;()\-]/.test(ch) ? 0.4 : /[A-Za-z0-9]/.test(ch) ? 0.58 : 1;
+}
+
+// 가사 목록 마무리: 글자 폭 누적값 + 단어별 글자 범위 계산
+function finalizeLyrics(list) {
+  list.forEach(function (e, i) {
+    const nextAt = i + 1 < list.length ? list[i + 1].at : null;
+    const chars = Array.from(e.text);
+    e._cw = [0];
+    chars.forEach(function (c, k) { e._cw.push(e._cw[k] + charWeight(c)); });
+    e._segs = null;
+    if (!(e.words && e.words.length)) return;
+    let c0 = 0;
+    const segs = e.words.map(function (w) {
+      const L = Array.from(w.text).length;
+      const we = Math.max(w.end != null ? w.end : (nextAt != null ? nextAt : w.start + 1.5), w.start + 0.05);
+      const sg = { s: w.start, e: we, c0: c0, c1: c0 + L };
+      c0 += L;
+      return sg;
+    });
+    if (c0 === chars.length) e._segs = segs; // 글자 수가 안 맞으면 단어 타이밍을 쓰지 않음
+  });
+  return list;
+}
+
+// Enhanced LRC 한 줄의 <mm:ss.xx> 단어 태그 읽기 → {text, words}
+function parseWordTags(rest) {
+  const re = /<(\d+):(\d+(?:\.\d+)?)>/g, tags = [];
+  let m;
+  while ((m = re.exec(rest))) tags.push({ time: +m[1] * 60 + parseFloat(m[2]), idx: m.index, len: m[0].length });
+  if (!tags.length) return { text: rest.trim(), words: null };
+  const segs = [];
+  if (rest.slice(0, tags[0].idx).trim()) segs.push({ start: null, end: tags[0].time, text: rest.slice(0, tags[0].idx) });
+  tags.forEach(function (tg, i) {
+    const nx = tags[i + 1], txt = rest.slice(tg.idx + tg.len, nx ? nx.idx : rest.length);
+    if (txt) segs.push({ start: tg.time, end: nx ? nx.time : null, text: txt });
+  });
+  if (segs.length) {
+    segs[0].text = segs[0].text.replace(/^\s+/, '');
+    segs[segs.length - 1].text = segs[segs.length - 1].text.replace(/\s+$/, '');
+  }
+  const kept = segs.filter(function (s) { return s.text; });
+  return kept.length ? { text: kept.map(function (s) { return s.text; }).join(''), words: kept } : { text: '', words: null };
+}
+
 function parseLRC(lrc) {
   const out = [];
   (lrc || '').split('\n').forEach(function (line) {
@@ -267,16 +387,20 @@ function parseLRC(lrc) {
     const stamps = [];
     while ((m = re.exec(line))) stamps.push(m);
     if (!stamps.length) return;
-    const text = line.replace(/\[[^\]]*\]/g, '').trim();
+    const p = parseWordTags(line.replace(/\[[^\]]*\]/g, ''));
+    const base = +stamps[0][1] * 60 + parseFloat(stamps[0][2]);
     stamps.forEach(function (st) {
-      out.push({ at: +st[1] * 60 + parseFloat(st[2]), text: text });
+      const at = +st[1] * 60 + parseFloat(st[2]), sh = at - base; // 같은 줄이 여러 번(후렴)이면 단어 시간도 같이 이동
+      out.push({ at: at, text: p.text, words: p.words && p.words.map(function (w) {
+        return { start: w.start == null ? at : w.start + sh, end: w.end == null ? null : w.end + sh, text: w.text };
+      }) });
     });
   });
   out.sort((a,b)=>a.at-b.at);
   const unique=[];
-  for(const row of out) { const last=unique[unique.length-1]; if(last && last.at===row.at) last.text=[last.text,row.text].filter(Boolean).join(' / '); else unique.push(row); }
+  for(const row of out) { const last=unique[unique.length-1]; if(last && last.at===row.at) { last.text=[last.text,row.text].filter(Boolean).join(' / '); last.words=null; } else unique.push(row); }
   if(unique.length && unique[0].at>0) unique.unshift({at:0,text:''});
-  return unique;
+  return finalizeLyrics(unique);
 }
 
 // ---------- 5. 오디오 · 베이스 ----------
@@ -910,7 +1034,8 @@ function applyLRC(text) {
     audio.currentTime = 0;
   }
 
-  setMsg('가사 ' + L.length + '줄을 적용했어요.');
+  const wl = L.filter(function (e) { return e._segs; }).length;
+  setMsg('가사 ' + L.length + '줄을 적용했어요. ' + (wl ? '단어별 타이밍 ' + wl + '줄 인식.' : '줄 단위 싱크라 색 채우기는 추정이에요.'));
 }
 
 // ---------- 9-2. YouTube Data API (API key — 공개 데이터 읽기 전용) ----------
@@ -1301,3 +1426,176 @@ function fmt(seconds) {
 }
 // Asset expansion UI is initialized independently of the canvas.
 Studio.init();
+// ---------- Flow (편집 화면 <-> 완성본 재생 화면) ----------
+function moveCanvasTo(targetId) {
+  const host = $(targetId);
+  const canvasEl = document.querySelector('#app canvas');
+  if (host && canvasEl && canvasEl.parentElement !== host) {
+    host.appendChild(canvasEl);
+  }
+}
+
+function enterPlayMode() {
+  flowMode = 'play';
+  setHidden('setupScreen', true);
+  setHidden('editorScreen', true);
+  setHidden('playScreen', false);
+
+  // p5 캔버스를 완성본 재생 영역으로 이동
+  moveCanvasTo('playStageHost');
+
+  // YouTube 재생 중일 때만 정책 안내 문구 표시
+  setHidden('playNote', audioSource !== 'youtube');
+
+  if (typeof syncUI === 'function') syncUI();
+}
+
+function exitPlayMode() {
+  flowMode = 'editor';
+  setHidden('playScreen', true);
+  setHidden('setupScreen', true);
+  setHidden('editorScreen', false);
+
+  // p5 캔버스를 편집 화면의 LIVE PREVIEW 영역으로 복귀
+  moveCanvasTo('stage');
+
+  if (typeof syncUI === 'function') syncUI();
+}
+
+function initFlow() {
+  on('goPlay', 'click', function () {
+    enterPlayMode();
+  });
+
+  on('backStudio', 'click', function () {
+    exitPlayMode();
+  });
+
+  // 편집 화면에서 설정 화면으로 돌아갈 때 재생 화면 상태 초기화
+  on('backSetup', 'click', function () {
+    flowMode = 'editor';
+    setHidden('playScreen', true);
+    setHidden('editorScreen', true);
+    setHidden('setupScreen', false);
+    moveCanvasTo('stage');
+  });
+
+  // 완성본 재생 화면의 '처음부터' 버튼
+  on('replayBtn', 'click', function () {
+    restart();
+    if (!playing) {
+      playing = true;
+      if (audioSource === 'local' && audio) audio.play().catch(() => {});
+      if (audioSource === 'youtube' && ytPlayer && ytReady && selectedVideoId) {
+        ytPlayer.playVideo();
+      }
+      const pb = $('playBtn');
+      if (pb) pb.textContent = '일시정지';
+    }
+  });
+
+  // 완성본 재생 화면의 '전체화면' 버튼
+  on('fsBtn', 'click', function () {
+    const target = $('playStageHost') || $('playScreen');
+    if (!target) return;
+    if (!document.fullscreenElement) {
+      target.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+}
+// ---------- 11. 전체 영상 녹화 및 다운로드 ----------
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecordingVideo = false;
+let audioStreamDest = null;
+
+function getAudioTrack() {
+  // 업로드한 로컬 음원(MP3/WAV)일 때만 오디오 트랙을 추출
+  if (audioSource === 'local' && audio && audioCtx) {
+    try {
+      if (!audioStreamDest) {
+        audioStreamDest = audioCtx.createMediaStreamDestination();
+        audioCtx.destination.disconnect?.();
+      }
+      const src = audioCtx.createMediaElementSource(audio);
+      src.connect(audioStreamDest);
+      src.connect(audioCtx.destination);
+      return audioStreamDest.stream.getAudioTracks()[0] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
+
+function startVideoExport() {
+  const canvasEl = document.querySelector('#app canvas');
+  if (!canvasEl || typeof MediaRecorder === 'undefined') return;
+
+  const videoStream = canvasEl.captureStream(30);
+  const tracks = [...videoStream.getVideoTracks()];
+
+  const audioTrack = getAudioTrack();
+  if (audioTrack) tracks.push(audioTrack);
+
+  const stream = new MediaStream(tracks);
+  const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9'
+    : 'video/webm';
+
+  recordedChunks = [];
+  mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+  mediaRecorder.ondataavailable = function (e) {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = function () {
+    const blob = new Blob(recordedChunks, { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const baseName = ($('fileName')?.value.trim() || 'mikaraoke-video');
+    a.href = url;
+    a.download = baseName + '.webm';
+    a.click();
+    URL.revokeObjectURL(url);
+
+    isRecordingVideo = false;
+    const btn = $('recordVideo');
+    if (btn) btn.textContent = '전체 영상 녹화·저장';
+  };
+
+  // 처음부터 재생하며 녹화 시작
+  restart();
+  playing = true;
+  if (audioSource === 'local' && audio) audio.play().catch(() => {});
+  if (audioSource === 'youtube' && ytPlayer && ytReady && selectedVideoId) {
+    ytPlayer.playVideo();
+  }
+  const pb = $('playBtn');
+  if (pb) pb.textContent = '일시정지';
+
+  mediaRecorder.start();
+  isRecordingVideo = true;
+
+  const btn = $('recordVideo');
+  if (btn) btn.textContent = '녹화 중… (클릭 시 저장)';
+}
+
+function stopVideoExport() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+}
+
+function initVideoExport() {
+  on('recordVideo', 'click', function () {
+    if (!isRecordingVideo) {
+      startVideoExport();
+    } else {
+      stopVideoExport();
+    }
+  });
+}

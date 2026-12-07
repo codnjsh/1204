@@ -983,3 +983,78 @@ button:active {
 body{background:#171817;font-family:'IBM Plex Sans KR',system-ui,sans-serif}body::before,body::after{display:none}#app{display:block;max-width:1600px;padding:22px 28px}#brandHeader{border:0;padding:0 0 18px;margin:0 0 16px;border-bottom:1px solid #393a35}h1{font-family:system-ui,sans-serif;text-shadow:none;font-size:23px;color:#efeee8}.brand-subtitle{font-size:10px}.header-status{background:#252622}.brand-orb{background:#d5e4a0;color:#242520;box-shadow:none}.stage{position:sticky;top:16px;min-width:0}main{display:block;padding:0;margin:0;max-width:none}#workspace{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}#stage{padding:0;border-radius:7px;background:#111;box-shadow:none;border:1px solid #393a35;max-width:none}#stage::before{display:none}#stage canvas{border-radius:0;border:0;box-shadow:none}#bar{padding:8px 0;background:none;border:0;box-shadow:none;min-height:0;gap:8px;max-width:none}#playBtn,#savePng,.primary{background:#d5e4a0;color:#242520;border-color:#d5e4a0;box-shadow:none;font-weight:700}section{padding:14px;border-radius:8px;box-shadow:none;background:#20211e;border:1px solid #393a35;backdrop-filter:none;overflow:visible}section::before{display:none}section h3{color:#cfdb9c}section h3::before{display:none}#setupScreen{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1100px;margin:20px auto}#setupScreen .setupIntro,#setupScreen .setupActions{grid-column:1/-1}#setupScreen h2{font-size:22px;letter-spacing:0}#setupScreen section{min-width:0}label{align-items:stretch;justify-content:start;gap:5px;color:#c1c1b8;font-size:12px}label select,label input[type=range],label input[type=file]{width:100%}label.check{flex-direction:row;align-items:center}label input[type=color]{width:100%;height:28px;background:transparent;border:0}select,button,textarea,input[type=text],input[type=password],input[type=number]{color:#efeee8;background:#252622;border:1px solid #44453e;border-radius:5px;padding:8px;min-width:0}select option{background:#252622}input[type=text],input[type=password]{width:100%}.row input{min-width:0;flex:1}button:hover{background:#414338;box-shadow:none}#panel{display:block;position:static}#panel section{margin:0 0 12px;grid-column:auto}#panel section h3{margin-bottom:10px}#panel details{padding:8px 10px;background:#252622;border-color:#393a35}.tabs{position:static}#setupScreen #youtubePlayerWrap{max-width:420px;min-height:200px}#playerDock #youtubePlayerWrap{width:280px;max-width:100%;min-height:200px;margin:0;aspect-ratio:16/9}#playerDock{margin-top:10px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}#playerDock .hint{max-width:260px}#timeline{margin-bottom:6px}#scopeLabel{white-space:nowrap}#savePng{width:auto;margin:0;padding:8px}#themes button{border-radius:5px}#swatches button{height:26px;width:26px}#ytResults button,#results button{background:#252622}#setupScreen input[type=range]{accent-color:#d5e4a0}.setupActions{display:flex;gap:10px;justify-content:flex-end}.setupIntro p{color:#a6a69c}.quickbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.quickbar select{flex:1}.setupActions .primary{padding:12px 22px}#setupStatus{font-size:12px;color:#a6a69c}#editorScreen .stagehead{margin-bottom:10px}.panel label[data-key]{margin:10px 0}.controlname output{color:#d5e4a0}.hint{color:#a6a69c}.mode-row button.active{background:#d5e4a0;color:#242520}.mode-row{background:#252622}#setupScreen .setupIntro{padding:10px 0}.header-status{font-size:11px}#editorScreen[hidden],#setupScreen[hidden]{display:none!important}@media(max-width:850px){#workspace,#setupScreen{grid-template-columns:1fr}.stage{position:static}#app{padding:14px}#setupScreen .setupIntro,#setupScreen .setupActions{grid-column:auto}#bar{flex-wrap:wrap}#seek{min-width:90px}}
 
 #playerDock{padding:12px 0;max-width:100%;margin-bottom:12px}#playerDock #youtubePlayerWrap{flex:none;width:355px;min-height:200px}#panel .check{flex-direction:row;align-items:center;justify-content:start}#bar input[type=range]{width:auto}#workspace main input[type=text]{flex:1;min-width:150px;width:auto}.quickbar select{max-width:100%}
+/* =========================================================
+   PLAY SCREEN (완성본 재생 화면)
+   ========================================================= */
+
+.quickbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quickbar .hint {
+  margin: 0 auto 0 4px;
+}
+
+#playScreen {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.playtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: #20211e;
+  border: 1px solid #393a35;
+  border-radius: 8px;
+}
+
+.playtop .hint {
+  margin: 0 auto 0 4px;
+}
+
+.playtop .grp {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#playStageHost {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #111;
+  border: 1px solid #393a35;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#playStageHost canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+#playNote {
+  margin-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .quickbar .hint,
+  .playtop .hint {
+    display: none;
+  }
+}

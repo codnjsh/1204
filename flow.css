@@ -1,0 +1,102 @@
+/* =========================================================
+   Flow — 재생 화면(#playScreen) 레이아웃
+   style.css 뒤에 불러와요. 기존 규칙은 건드리지 않고 재생 화면에만 적용돼요.
+   ========================================================= */
+
+#playScreen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+#playScreen[hidden] {
+  display: none !important;
+}
+
+.playtop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.playtop .grp {
+  display: flex;
+  gap: 8px;
+}
+
+/* 캔버스(16:9)가 화면 높이를 넘지 않게: 높이 기준으로 최대 너비를 제한해요 */
+#playStageHost {
+  width: min(100%, calc((100vh - 170px) * 16 / 9));
+  min-width: min(100%, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#playStageHost #stage {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+#playStageHost #stage canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+#playStageHost #stage,
+#playStageHost #bar {
+  box-sizing: border-box;
+}
+
+#playStageHost #bar {
+  width: 100%;
+}
+
+#playNote {
+  margin: 0;
+  text-align: center;
+}
+
+/* 재생 화면에서는 위쪽 브랜드 헤더를 숨겨서 화면을 넓게 써요 */
+body.mode-play #brandHeader {
+  display: none;
+}
+
+/* YouTube 원본 플레이어: 정책상 숨기면 안 되고 200×200px 이상으로 보여야 해요.
+   넓은 화면에서는 오른쪽 칸에 고정하고(캔버스와 안 겹치게 여백을 줘요),
+   좁은 화면에서는 기존처럼 위쪽에 그대로 둬요. */
+@media (min-width: 1100px) {
+  body.mode-play.yt #playerDock {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    width: 360px;
+    z-index: 30;
+  }
+
+  body.mode-play.yt #playerDock #youtubePlayerWrap {
+    min-height: 200px;
+  }
+
+  body.mode-play.yt #playScreen {
+    padding-right: 392px;
+  }
+
+  body.mode-play.yt #playStageHost {
+    width: min(100%, calc((100vh - 170px) * 16 / 9));
+  }
+}
+
+body.is-fullscreen #playStageHost {
+  width: min(100%, calc((100vh - 130px) * 16 / 9));
+}
