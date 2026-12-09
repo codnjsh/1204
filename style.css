@@ -124,27 +124,53 @@ body::after {
 }
 
 /* =========================================================
-   APP LAYOUT
+   APP SHELL — 스튜디오 레이아웃 (와이어프레임 기준)
+   ┌────────────────────────────────────────────────────┐
+   │ 로고                      [음악 선택|스튜디오|내보내기] │
+   │ ┌탭┬탭┬탭┐                                            │
+   │ │ 컨트롤 패널   │  │            프리뷰            │ │
+   │ ├──────────────┤  ├──────────────────────────────┤ │
+   │ │ 곡 정보 ▶ ■  │  │ 00:00 / 00:24 ────────────── │ │
+   └────────────────────────────────────────────────────┘
+   데스크톱: 화면 한 장에 꽉 차고(스크롤은 패널 안에서만),
+   태블릿/모바일: 위에서 아래로 쌓이고 프리뷰는 위에 고정돼요.
    ========================================================= */
 
-#app {
-  width: min(1600px, 100%);
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 28px clamp(16px, 4vw, 64px) 60px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+html,
+body {
+  height: 100%;
 }
 
-/* Brand header */
+body {
+  overflow: hidden;
+}
+
+#app {
+  width: 100%;
+  max-width: 1760px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 20px clamp(16px, 2.4vw, 40px) 22px;
+  display: grid;
+  grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head"
+    "side stage"
+    "now  bar";
+  gap: 16px 20px;
+}
+
+/* ---------- Brand header ---------- */
 
 #brandHeader {
+  grid-area: head;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 4px 4px 10px;
+  padding: 0 4px;
 }
 
 .brand-lockup {
@@ -160,7 +186,7 @@ h1 {
 
 .brand-logo {
   display: block;
-  height: clamp(40px, 5vw, 58px);
+  height: clamp(40px, 4.6vw, 54px);
   width: auto;
   filter: drop-shadow(0 0 16px rgba(214, 160, 170, .32));
   transition: filter .4s var(--ease), transform .4s var(--ease);
@@ -178,41 +204,97 @@ h1 {
   letter-spacing: .14em;
 }
 
-.header-status {
+/* ---------- 상단 모드 전환 (음악 선택 · 스튜디오 · 내보내기) ---------- */
+
+#modeNav {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 15px;
-  color: var(--muted);
-  background: var(--glass);
-  border: 1px solid var(--line);
+  gap: 2px;
+  padding: 5px;
   border-radius: 999px;
+  background: rgba(242, 238, 232, .05);
+  border: 1px solid var(--line);
   box-shadow:
-    0 0 20px rgba(214, 160, 170, .06),
+    0 0 24px rgba(214, 160, 170, .06),
     inset 0 1px 0 rgba(255, 255, 255, .1);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  font-size: 11px;
-  letter-spacing: .06em;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pink);
-  box-shadow: 0 0 12px var(--pink);
+/* 눈에 보이는 활성 표시: 버튼 뒤에서 미끄러지는 유리 알약 (위치는 ui.js가 계산) */
+#modeNav::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--ind-w, 0px);
+  transform: translateX(var(--ind-x, 5px));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e6bbc3, var(--pink) 55%, #c79db0);
+  box-shadow:
+    0 4px 18px rgba(214, 160, 170, .32),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+  opacity: 0;
+}
+
+#modeNav.ready::before {
+  opacity: 1;
+  transition:
+    transform .5s var(--ease),
+    width .5s var(--ease);
+}
+
+.mode-btn {
+  position: relative;
+  z-index: 1;
+  padding: 9px 20px;
+  color: var(--muted);
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  transition: color .3s var(--ease);
+}
+
+.mode-btn:hover {
+  color: var(--warm-white);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.mode-btn.is-active,
+.mode-btn.is-active:hover {
+  color: #3a2230;
+  font-weight: 700;
 }
 
 /* =========================================================
-   GLASS EDGE LIGHT
-   — 스테이지 · 재생바 · 각 섹션 가장자리에 빛이 맺히는 효과
-   (왼쪽 위는 밝은 흰빛, 오른쪽 아래는 핑크빛)
+   GLASS SURFACES — 패널 · 프리뷰 · 재생 카드 공통
+   가장자리에 빛이 맺히는 효과 (왼쪽 위 흰빛 · 오른쪽 아래 핑크빛)
    ========================================================= */
 
+#panelFrame,
+#nowPlaying,
+#bar {
+  position: relative;
+  background:
+    linear-gradient(145deg,
+      rgba(242, 238, 232, .105),
+      rgba(242, 238, 232, .045) 60%,
+      rgba(214, 160, 170, .055));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
 #stage::after,
-#bar::after,
-section::after {
+#panelFrame::after,
+#nowPlaying::after,
+#bar::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -235,46 +317,201 @@ section::after {
 }
 
 /* =========================================================
-   PREVIEW STAGE
+   LEFT — 인덱스 탭 + 스크롤 유리 패널
+   ========================================================= */
+
+#sidebar {
+  grid-area: side;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 인덱스(포스트잇) 탭 ---------- */
+
+#tabs {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 24px;
+  margin-bottom: -1px; /* 패널 윗선에 살짝 겹쳐서 '꽂힌' 느낌 */
+}
+
+body:not(.ui-ready) #tabs {
+  display: none;
+}
+
+.tab {
+  --tab: var(--pink); /* 탭마다 팔레트 색 하나씩 */
+  position: relative;
+  flex: none;
+  min-width: 82px;
+  height: 34px;
+  padding: 0 18px;
+  color: var(--muted);
+  font-weight: 500;
+  background: rgba(242, 238, 232, .05);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    height .35s var(--ease),
+    color .3s var(--ease),
+    background .3s var(--ease),
+    box-shadow .35s var(--ease);
+}
+
+/* 포스트잇처럼 윗부분에 색 띠 */
+.tab::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--tab);
+  box-shadow: 0 0 10px var(--tab);
+  opacity: .5;
+  transition: opacity .3s var(--ease);
+}
+
+.tab[data-target="lyrics"],
+.tab[data-target="themeSection"] {
+  --tab: var(--mauve);
+}
+
+.tab[data-target="design"] {
+  --tab: var(--steel);
+}
+
+.tab:hover {
+  color: var(--warm-white);
+  background: rgba(242, 238, 232, .09);
+  border-color: var(--line);
+  box-shadow: none;
+  transform: none;
+}
+
+.tab:hover::before {
+  opacity: .85;
+}
+
+.tab.is-active,
+.tab.is-active:hover {
+  height: 42px;
+  color: var(--warm-white);
+  font-weight: 700;
+  background: linear-gradient(180deg,
+    rgba(242, 238, 232, .18),
+    rgba(242, 238, 232, .10));
+  box-shadow: 0 -8px 22px -10px var(--tab);
+}
+
+.tab.is-active::before {
+  opacity: 1;
+}
+
+/* 지금 모드에 속한 탭만 보여요 */
+body.ui-ready[data-mode="music"] .tab:not([data-group="music"]),
+body.ui-ready[data-mode="studio"] .tab:not([data-group="studio"]),
+body.ui-ready[data-mode="export"] .tab:not([data-group="export"]) {
+  display: none;
+}
+
+/* ---------- 유리 패널 (이 안에서만 스크롤) ---------- */
+
+#panelFrame {
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius-xl);
+}
+
+#panel {
+  position: relative;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px 22px 30px;
+  border-radius: inherit;
+  scrollbar-gutter: stable;
+  /* 위·아래 끝에서 내용이 부드럽게 사라져요 */
+  -webkit-mask-image: linear-gradient(transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
+}
+
+section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+section h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 17px;
+  color: var(--warm-white);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .015em;
+}
+
+section h3::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pink), var(--mauve));
+  box-shadow: 0 0 12px rgba(214, 160, 170, .6);
+}
+
+/* JS가 켜졌을 때: 선택된 탭의 섹션만 보여요.
+   display:none 대신 '높이 0 + visibility'로 숨겨서 YouTube 플레이어가 계속 살아 있게 해요 */
+body.ui-ready #panel > section:not(.is-active) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.ui-ready #panel > section.is-active {
+  animation: paneIn .5s var(--ease) both;
+}
+
+/* =========================================================
+   RIGHT — 프리뷰
    ========================================================= */
 
 main {
-  width: 100%;
+  grid-area: stage;
   min-width: 0;
-  padding: 0;
+  min-height: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.preview-heading {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 0 4px;
-}
-
-.eyebrow {
-  color: var(--steel);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-}
-
-.preview-caption {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 #stage {
-  width: 100%;
-  max-width: 1120px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   position: relative;
-  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
   overflow: hidden;
   border-radius: var(--radius-xl);
   background:
@@ -307,51 +544,111 @@ main {
       rgba(214, 160, 170, .045));
 }
 
+/* p5가 canvas에 인라인으로 크기를 넣기 때문에 !important로 덮어써요.
+   비율(16:9)은 지키면서 남는 공간 안에 맞춰 들어가요 */
 #stage canvas {
   display: block;
-  width: 100% !important;
+  flex: none;
+  width: auto !important;
   height: auto !important;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
   position: relative;
   z-index: 0;
-  border-radius: 21px;
+  border-radius: 20px;
   border: 1px solid rgba(242, 238, 232, .12);
   box-shadow: 0 10px 35px rgba(0, 0, 0, .28);
 }
 
 /* =========================================================
-   PLAYBACK BAR
+   BOTTOM — 곡 정보 + 재생 버튼 / 진행 시간 + 바
    ========================================================= */
 
-#bar {
-  width: min(1120px, 100%);
-  min-height: 68px;
-  position: relative;
+#nowPlaying {
+  grid-area: now;
+  min-width: 0;
+  min-height: 76px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-radius: 999px;
-  background:
-    linear-gradient(120deg,
-      rgba(242, 238, 232, .11),
-      rgba(242, 238, 232, .045));
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  gap: 14px;
+  padding: 12px 16px 12px 20px;
+  border-radius: var(--radius-lg);
 }
 
-#bar button {
+.np-eq {
   flex: none;
-  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
 }
 
+.np-eq i {
+  width: 3px;
+  height: 25%;
+  border-radius: 2px;
+  background: var(--pink);
+  box-shadow: 0 0 8px rgba(214, 160, 170, .6);
+  animation: eqBounce 1s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.np-eq i:nth-child(2) {
+  animation-delay: -.4s;
+}
+
+.np-eq i:nth-child(3) {
+  animation-delay: -.75s;
+}
+
+body[data-playing="true"] .np-eq i {
+  animation-play-state: running;
+}
+
+.np-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+#npTitle,
+#npSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#npTitle {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#npSub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.np-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 재생/일시정지: JS(sketch.js)가 글자를 바꿔 넣는 버튼이라
+   글자는 숨기고, 아이콘은 CSS로 그려요 (상태는 ui.js가 data-state로 알려줘요) */
 #playBtn {
-  min-width: 96px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 0;
   color: #3a2230;
+  border-radius: 50%;
   background: linear-gradient(135deg, #e6bbc3, var(--pink) 55%, #c79db0);
   border: 1px solid rgba(255, 255, 255, .42);
-  font-weight: 700;
   box-shadow:
     0 6px 22px rgba(214, 160, 170, .28),
     inset 0 1px 0 rgba(255, 255, 255, .5);
@@ -365,174 +662,61 @@ main {
     inset 0 1px 0 rgba(255, 255, 255, .6);
 }
 
+#playBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#playBtn[data-state="playing"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='5' width='4.5' height='14' rx='1.4'/%3E%3Crect x='13.5' y='5' width='4.5' height='14' rx='1.4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='5' width='4.5' height='14' rx='1.4'/%3E%3Crect x='13.5' y='5' width='4.5' height='14' rx='1.4'/%3E%3C/svg%3E");
+}
+
 #stopBtn {
-  background: rgba(242, 238, 232, .07);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+#stopBtn svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+#bar {
+  grid-area: bar;
+  min-width: 0;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 26px;
+  border-radius: var(--radius-lg);
+}
+
+#timeLabel {
+  flex: none;
+  min-width: 104px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 #seek {
   flex: 1;
   min-width: 50px;
   cursor: pointer;
-}
-
-#timeLabel {
-  min-width: 108px;
-  text-align: right;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* =========================================================
-   CONTROL NAVIGATION
-   ========================================================= */
-
-.control-heading {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 14px;
-}
-
-.control-heading h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 500;
-  letter-spacing: -.02em;
-}
-
-.control-heading p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.glass-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 6px;
-  border-radius: 999px;
-  background: rgba(242, 238, 232, .05);
-  border: 1px solid var(--line);
-  box-shadow:
-    0 0 24px rgba(214, 160, 170, .05),
-    inset 0 1px 0 rgba(255, 255, 255, .1);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-}
-
-.glass-nav a {
-  padding: 9px 15px;
-  border-radius: 999px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 12.5px;
-  transition: color .25s var(--ease), background .25s var(--ease), box-shadow .25s var(--ease);
-}
-
-.glass-nav a:hover {
-  color: var(--warm-white);
-  background: rgba(242, 238, 232, .11);
-  box-shadow: 0 0 16px rgba(214, 160, 170, .14);
-}
-
-/* =========================================================
-   SETTINGS PANEL
-   ========================================================= */
-
-#panel {
-  width: 100%;
-  height: auto;
-  position: static;
-  overflow: visible;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-  background: transparent;
-  border: 0;
-  scrollbar-width: thin;
-}
-
-#panel > h1 {
-  display: none;
-}
-
-section {
-  min-width: 0;
-  margin: 0;
-  padding: 21px;
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(115deg,
-      rgba(255, 255, 255, .06) 0%,
-      transparent 30%),
-    linear-gradient(145deg,
-      rgba(242, 238, 232, .095),
-      rgba(242, 238, 232, .04) 60%,
-      rgba(214, 160, 170, .05));
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  transition: box-shadow .4s var(--ease), border-color .4s var(--ease);
-}
-
-section:hover {
-  border-color: var(--line-bright);
-  box-shadow:
-    0 20px 56px rgba(0, 0, 0, .32),
-    0 0 36px rgba(214, 160, 170, .10),
-    inset 0 1px 0 rgba(255, 255, 255, .16),
-    inset 0 0 26px rgba(242, 238, 232, .025);
-}
-
-section::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 18px;
-  right: 18px;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent,
-    rgba(255, 255, 255, .32),
-    transparent);
-  pointer-events: none;
-}
-
-section h3 {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 17px;
-  color: var(--warm-white);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: .015em;
-}
-
-section h3::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--pink), var(--mauve));
-  box-shadow: 0 0 12px rgba(214, 160, 170, .6);
-}
-
-/* Music and lyric sections span full width */
-
-#panel > section:nth-of-type(1),
-#panel > section:nth-of-type(2) {
-  grid-column: 1 / -1;
 }
 
 /* =========================================================
@@ -784,6 +968,8 @@ summary {
    ========================================================= */
 
 button {
+  position: relative;   /* 물결 효과(::after)를 버튼 안에 가두기 위해 */
+  overflow: hidden;
   padding: 9px 15px;
   color: var(--text);
   font: inherit;
@@ -1058,52 +1244,246 @@ button:focus-visible {
 }
 
 /* =========================================================
+   MOTION — 움직임 모음
+   ========================================================= */
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes paneIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rippleOut {
+  from {
+    opacity: 1;
+    transform: scale(.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow:
+      0 6px 22px rgba(214, 160, 170, .28),
+      0 0 0 0 rgba(214, 160, 170, .42),
+      inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 6px 22px rgba(214, 160, 170, .28),
+      0 0 0 14px rgba(214, 160, 170, 0),
+      inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+}
+
+@keyframes eqBounce {
+  0%,
+  100% {
+    height: 25%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+/* 1) 처음 열 때: 위에서부터 차례로 올라오며 나타나요 */
+#brandHeader {
+  animation: riseIn .7s var(--ease) both;
+}
+
+#tabs {
+  animation: riseIn .7s var(--ease) .08s both;
+}
+
+#panelFrame {
+  animation: riseIn .8s var(--ease) .12s both;
+}
+
+#stage {
+  animation: riseIn .9s var(--ease) .2s both;
+}
+
+#nowPlaying {
+  animation: riseIn .8s var(--ease) .3s both;
+}
+
+#bar {
+  animation: riseIn .8s var(--ease) .36s both;
+}
+
+/* 2) 버튼을 누르면 누른 자리에서 은은한 물결이 퍼져요 (ui.js가 위치를 알려줘요) */
+button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transform-origin: var(--rx, 50%) var(--ry, 50%);
+  background: radial-gradient(circle at var(--rx, 50%) var(--ry, 50%),
+    rgba(255, 255, 255, .42) 0,
+    rgba(255, 255, 255, .14) 38%,
+    transparent 66%);
+}
+
+button.rippling::after {
+  animation: rippleOut .65s ease-out;
+}
+
+/* 3) 파일 업로드 ↔ YouTube 전환: 새로 나타나는 쪽이 부드럽게 떠올라요 */
+#fileSection:not([hidden]),
+#youtubeSection:not([hidden]) {
+  animation: fadeUp .45s var(--ease) both;
+}
+
+/* 4) 재생 중에는 재생 버튼이 숨 쉬듯 빛나요 */
+#playBtn[data-state="playing"] {
+  animation: pulseRing 2.2s ease-out infinite;
+}
+
+/* 5) 검색 결과가 한 줄씩 차례로 들어와요 */
+#results li,
+#ytResults li {
+  animation: slideIn .5s var(--ease) both;
+}
+
+#results li:nth-child(2), #ytResults li:nth-child(2) { animation-delay: .05s; }
+#results li:nth-child(3), #ytResults li:nth-child(3) { animation-delay: .10s; }
+#results li:nth-child(4), #ytResults li:nth-child(4) { animation-delay: .15s; }
+#results li:nth-child(5), #ytResults li:nth-child(5) { animation-delay: .20s; }
+#results li:nth-child(6), #ytResults li:nth-child(6) { animation-delay: .25s; }
+#results li:nth-child(7), #ytResults li:nth-child(7) { animation-delay: .30s; }
+#results li:nth-child(8), #ytResults li:nth-child(8) { animation-delay: .35s; }
+#results li:nth-child(9), #ytResults li:nth-child(9) { animation-delay: .40s; }
+#results li:nth-child(n+10), #ytResults li:nth-child(n+10) { animation-delay: .45s; }
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 
-@media (min-width: 1200px) {
-  #panel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+/* 태블릿 · 모바일 · 낮은 화면: 위에서 아래로 쌓고, 프리뷰는 화면 위에 고정 */
+@media (max-width: 1000px), (max-height: 639px) {
+  html,
+  body {
+    height: auto;
   }
 
-  section {
-    padding: 24px;
+  body {
+    overflow: auto;
+  }
+
+  #app {
+    height: auto;
+    min-height: 100vh;
+    padding: 16px 16px 40px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "head"
+      "stage"
+      "bar"
+      "now"
+      "side";
+    gap: 14px;
+  }
+
+  main {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+  }
+
+  #stage {
+    display: block;
+    padding: 8px;
+  }
+
+  #stage canvas {
+    width: 100% !important;
+    max-height: none;
+  }
+
+  #panelFrame {
+    flex: none;
+  }
+
+  #panel {
+    height: auto;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  #tabs {
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }
 
 @media (max-width: 760px) {
-  #app {
-    padding: 18px 14px 40px;
-    gap: 17px;
-  }
-
   #brandHeader {
-    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .brand-logo {
-    height: 60px;
+    height: 38px;
   }
 
-  .header-status {
-    padding: 8px 10px;
-    font-size: 10px;
+  #modeNav {
+    width: 100%;
   }
 
-  #panel {
-    grid-template-columns: 1fr;
-    gap: 13px;
+  .mode-btn {
+    flex: 1;
+    padding: 9px 8px;
   }
 
-  #panel > section:nth-of-type(1),
-  #panel > section:nth-of-type(2) {
-    grid-column: auto;
-  }
-
-  section {
-    padding: 18px;
-    border-radius: 19px;
+  #panelFrame {
+    border-radius: 22px;
   }
 
   #stage {
@@ -1112,50 +1492,25 @@ button:focus-visible {
   }
 
   #stage canvas {
-    border-radius: 15px;
+    border-radius: 14px;
   }
 
   #bar {
-    min-height: 60px;
-    gap: 7px;
-    padding: 9px 12px;
-    border-radius: 24px;
-  }
-
-  #playBtn {
-    min-width: 70px;
+    gap: 12px;
+    padding: 10px 16px;
   }
 
   #timeLabel {
-    min-width: 82px;
-    font-size: 10px;
+    min-width: 92px;
+    font-size: 12px;
   }
 
-  .control-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .glass-nav {
-    width: 100%;
-    justify-content: center;
+  #nowPlaying {
+    padding: 10px 12px 10px 16px;
   }
 }
 
 @media (max-width: 420px) {
-  #bar {
-    flex-wrap: wrap;
-  }
-
-  #seek {
-    order: 3;
-    flex-basis: 100%;
-  }
-
-  #timeLabel {
-    margin-left: auto;
-  }
-
   label {
     gap: 8px;
   }
@@ -1177,6 +1532,9 @@ button:focus-visible {
   *::before,
   *::after {
     transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
 }
