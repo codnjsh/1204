@@ -1,29 +1,54 @@
+/* =========================================================
+   MiKARAoke — Liquid Glass · Midnight Mauve   (asset-expansion 버전)
+   ---------------------------------------------------------
+   Palette B "Midnight Mauve"
+     Warm white  #F2EEE8   Muted pink #D6A0AA   Mauve #A99BAF
+     Steel blue  #9EADB8   Dark berry #543744
+     Background  #25252A   Surface    #35343A   Border #48434C
+
+   이 파일은 팀원의 style.css(style.css.orig 아님, 원본은 GitHub에 그대로 있어요)를
+   '디자인만' 새로 쓴 거예요. 선택자는 새 index.html / studio.js 가 만드는 요소에 맞췄어요.
+
+   목차
+     1. 토큰 · 기본
+     2. 앱 뼈대 · 헤더 · 상단 메뉴
+     3. 유리(Glass) 공통
+     4. 인덱스 탭
+     5. 설정 화면 (음악 · 가사)
+     6. 스튜디오 (패널 · 프리뷰 · 타임라인 · 하단 바)
+     7. 완성본 재생 화면
+     8. 폼 요소 · 버튼
+     9. 검색 결과 · YouTube 플레이어
+    10. 모션
+    11. 반응형
+   ========================================================= */
+
 
 /* =========================================================
-   MiKARAoke — Dreamy Liquid Glass · Rich Studio
+   1. 토큰 · 기본
    ========================================================= */
 
 :root {
   color-scheme: dark;
 
-  --bg: #100f27;
-  --bg-deep: #090a1b;
+  /* ---- Palette B ---- */
+  --bg: #25252A;
+  --surface: #35343A;
+  --border: #48434C;
 
-  --glass: rgba(255, 255, 255, .075);
-  --glass-strong: rgba(255, 255, 255, .12);
-  --glass-soft: rgba(255, 255, 255, .045);
+  --warm-white: #F2EEE8;
+  --pink: #D6A0AA;
+  --mauve: #A99BAF;
+  --steel: #9EADB8;
+  --berry: #543744;
 
-  --line: rgba(226, 220, 255, .17);
-  --line-bright: rgba(255, 255, 255, .28);
+  /* ---- 역할별 ---- */
+  --text: var(--warm-white);
+  --muted: rgba(242, 238, 232, .66);
+  --subtle: rgba(242, 238, 232, .42);
 
-  --text: #fbf8ff;
-  --muted: #b9b3d4;
-  --subtle: #8580a8;
-
-  --accent: #b9a5ff;
-  --accent-blue: #91c8ff;
-  --pink: #ffaddc;
-  --mint: #a5f1df;
+  --line: rgba(242, 238, 232, .13);
+  --line-bright: rgba(242, 238, 232, .24);
 
   --radius-xl: 30px;
   --radius-lg: 22px;
@@ -31,10 +56,23 @@
   --radius-sm: 12px;
 
   --shadow-glass:
-    0 18px 55px rgba(4, 4, 20, .28),
-    inset 0 1px 0 rgba(255, 255, 255, .13);
+    0 18px 50px rgba(0, 0, 0, .30),
+    0 0 30px rgba(214, 160, 170, .06),
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 0 26px rgba(242, 238, 232, .02);
 
-  --blur: blur(24px) saturate(150%);
+  --blur: blur(26px) saturate(140%);
+  --ease: cubic-bezier(.22, .61, .36, 1);
+
+  --pink-grad: linear-gradient(135deg, #e6bbc3, var(--pink) 55%, #c79db0);
+  --pink-grad-hover: linear-gradient(135deg, #ecc6cd, #deaab4 55%, #cfa7ba);
+
+  /* 레이아웃 치수 (YouTube 플레이어 자리 계산에도 써요) */
+  --pad-x: clamp(16px, 2.4vw, 40px);
+  --pad-y: 20px;
+  --gap: 16px;
+  --side-w: clamp(340px, 26vw, 420px);
+  --now-h: 76px;
 }
 
 * {
@@ -45,32 +83,30 @@
   display: none !important;
 }
 
-html {
-  min-height: 100%;
-  scroll-behavior: smooth;
+html,
+body {
+  height: 100%;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
+  overflow: hidden;
   color: var(--text);
-  font-family:
-    'IBM Plex Sans KR',
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 14px;
+  letter-spacing: -.01em;      /* Noto Sans KR은 살짝 좁혀야 단정해 보여요 */
+  word-break: keep-all;        /* 한글이 단어 단위로 줄바꿈 */
+  -webkit-font-smoothing: antialiased;
   background:
-    radial-gradient(ellipse at 12% 8%, rgba(129, 105, 255, .27), transparent 36%),
-    radial-gradient(ellipse at 88% 12%, rgba(255, 139, 209, .19), transparent 32%),
-    radial-gradient(ellipse at 55% 90%, rgba(91, 155, 255, .16), transparent 38%),
-    linear-gradient(145deg, #17142f 0%, #0e1028 48%, #11152e 100%);
+    radial-gradient(ellipse at 10% 6%, rgba(84, 55, 68, .70), transparent 42%),
+    radial-gradient(ellipse at 90% 10%, rgba(169, 155, 175, .17), transparent 34%),
+    radial-gradient(ellipse at 62% 96%, rgba(214, 160, 170, .13), transparent 40%),
+    radial-gradient(ellipse at 18% 82%, rgba(158, 173, 184, .09), transparent 36%),
+    linear-gradient(160deg, #2c2b32 0%, #25252A 50%, #222126 100%);
   background-attachment: fixed;
 }
 
-/* Ambient light */
-
+/* 유리 뒤에서 번지는 은은한 빛 */
 body::before,
 body::after {
   content: "";
@@ -78,48 +114,68 @@ body::after {
   z-index: -1;
   pointer-events: none;
   border-radius: 50%;
-  filter: blur(90px);
-  opacity: .45;
+  filter: blur(100px);
+  opacity: .42;
 }
 
 body::before {
-  width: 340px;
-  height: 340px;
-  top: 18%;
-  left: -140px;
-  background: rgba(148, 119, 255, .25);
+  width: 360px;
+  height: 360px;
+  top: 16%;
+  left: -150px;
+  background: rgba(214, 160, 170, .20);
 }
 
 body::after {
-  width: 380px;
-  height: 380px;
-  right: -160px;
-  bottom: 5%;
-  background: rgba(255, 144, 212, .19);
+  width: 400px;
+  height: 400px;
+  right: -170px;
+  bottom: 4%;
+  background: rgba(169, 155, 175, .20);
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+
 /* =========================================================
-   APP LAYOUT
+   2. 앱 뼈대 · 헤더 · 상단 메뉴
+   데스크톱: 화면 한 장에 꽉 차고 스크롤은 패널 안에서만.
    ========================================================= */
 
 #app {
-  width: min(1600px, 100%);
-  min-height: 100vh;
+  width: 100%;
+  max-width: 1760px;
+  height: 100vh;
+  height: 100dvh;
   margin: 0 auto;
-  padding: 28px clamp(16px, 4vw, 64px) 60px;
+  padding: var(--pad-y) var(--pad-x) 22px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--gap);
 }
 
-/* Brand header */
+#setupScreen,
+#editorScreen,
+#playScreen {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ---------- 헤더 ---------- */
 
 #brandHeader {
+  flex: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 4px 4px 10px;
+  padding: 0 4px;
 }
 
 .brand-lockup {
@@ -128,340 +184,1164 @@ body::after {
   gap: 14px;
 }
 
-.brand-orb {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 17px;
-  color: white;
-  font-size: 23px;
-  background:
-    radial-gradient(circle at 28% 20%, rgba(255,255,255,.9), transparent 24%),
-    linear-gradient(145deg, #c7aaff, #8ebdff 58%, #ffaddc);
-  box-shadow:
-    0 0 30px rgba(174, 145, 255, .42),
-    inset 0 1px 2px rgba(255,255,255,.7);
-}
-
 h1 {
   margin: 0;
-  font-family: 'Black Han Sans', sans-serif;
-  font-size: clamp(25px, 3vw, 34px);
-  font-weight: 400;
-  letter-spacing: .015em;
-  color: #fff;
-  text-shadow: 0 0 22px rgba(196, 166, 255, .42);
+  line-height: 0;
+}
+
+.brand-logo {
+  display: block;
+  height: clamp(40px, 4.6vw, 54px);
+  width: auto;
+  filter: drop-shadow(0 0 16px rgba(214, 160, 170, .32));
+  transition: filter .4s var(--ease), transform .4s var(--ease);
+}
+
+.brand-logo:hover {
+  filter: drop-shadow(0 0 24px rgba(214, 160, 170, .5));
+  transform: translateY(-1px);
 }
 
 .brand-subtitle {
-  margin-top: 3px;
+  margin-top: 6px;
   color: var(--muted);
-  font-size: 11px;
-  letter-spacing: .12em;
+  font-size: 10px;
+  letter-spacing: .14em;
 }
 
-.header-status {
+/* ---------- 상단 메뉴 (음악 선택 · 스튜디오 · 내보내기) ---------- */
+
+#modeNav {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 15px;
-  color: var(--muted);
-  background: var(--glass);
-  border: 1px solid var(--line);
+  gap: 2px;
+  padding: 5px;
   border-radius: 999px;
+  background: rgba(242, 238, 232, .05);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 0 24px rgba(214, 160, 170, .06),
+    inset 0 1px 0 rgba(255, 255, 255, .1);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  font-size: 11px;
-  letter-spacing: .06em;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--mint);
-  box-shadow: 0 0 12px var(--mint);
+/* 버튼 뒤에서 미끄러지는 핑크 알약 (위치는 ui.js가 계산) */
+#modeNav::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--ind-w, 0px);
+  transform: translateX(var(--ind-x, 5px));
+  border-radius: 999px;
+  background: var(--pink-grad);
+  box-shadow:
+    0 4px 18px rgba(214, 160, 170, .32),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+  opacity: 0;
 }
+
+#modeNav.ready::before {
+  opacity: 1;
+  transition: transform .5s var(--ease), width .5s var(--ease);
+}
+
+.mode-btn {
+  position: relative;
+  z-index: 1;
+  padding: 9px 20px;
+  color: var(--muted);
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  transition: color .3s var(--ease);
+}
+
+.mode-btn:hover {
+  color: var(--warm-white);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.mode-btn.is-active,
+.mode-btn.is-active:hover {
+  color: #3a2230;
+  font-weight: 700;
+}
+
 
 /* =========================================================
-   PREVIEW STAGE
+   3. 유리(Glass) 공통
+   가장자리에 빛이 맺혀요 (왼쪽 위 흰빛 · 오른쪽 아래 핑크빛)
    ========================================================= */
 
-main {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.preview-heading {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 0 4px;
-}
-
-.eyebrow {
-  color: var(--accent-blue);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-}
-
-.preview-caption {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-#stage {
-  width: 100%;
-  max-width: 1120px;
+.glass-frame,
+main.stage,
+#nowPlaying,
+#timeCard,
+.playtop,
+#playStageHost {
   position: relative;
-  padding: 10px;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
   background:
-    linear-gradient(135deg,
-      rgba(255,255,255,.14),
-      rgba(255,255,255,.025) 45%,
-      rgba(192,165,255,.09));
-  border: 1px solid var(--line-bright);
-  box-shadow:
-    0 30px 90px rgba(3, 3, 18, .38),
-    0 0 60px rgba(151, 128, 255, .09),
-    inset 0 1px 0 rgba(255,255,255,.18);
+    linear-gradient(145deg,
+      rgba(242, 238, 232, .105),
+      rgba(242, 238, 232, .045) 60%,
+      rgba(214, 160, 170, .055));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-glass);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
 }
 
-#stage::before {
+.glass-frame::after,
+main.stage::after,
+#nowPlaying::after,
+#timeCard::after,
+.playtop::after,
+#playStageHost::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
-  z-index: 1;
   border-radius: inherit;
-  background:
-    linear-gradient(120deg,
-      rgba(255,255,255,.08),
-      transparent 28%,
-      transparent 72%,
-      rgba(255,255,255,.035));
+  padding: 1px;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, .34),
+    rgba(255, 255, 255, 0) 32%,
+    rgba(214, 160, 170, 0) 66%,
+    rgba(214, 160, 170, .30));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
 }
 
-#stage canvas {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-  position: relative;
-  z-index: 0;
-  border-radius: 21px;
-  border: 1px solid rgba(255,255,255,.13);
-  box-shadow: 0 10px 35px rgba(0,0,0,.22);
+.glass-frame {
+  border-radius: var(--radius-xl);
 }
+
 
 /* =========================================================
-   PLAYBACK BAR
+   4. 인덱스(포스트잇) 탭 — 설정 화면 · 스튜디오 사이드바 공통
    ========================================================= */
 
-#bar {
-  width: min(1120px, 100%);
-  min-height: 68px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-radius: 22px;
-  background:
-    linear-gradient(120deg,
-      rgba(255,255,255,.12),
-      rgba(255,255,255,.055));
-  border: 1px solid var(--line-bright);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-}
-
-#bar button {
+.idx-tabs {
+  position: relative;
+  z-index: 3;
   flex: none;
-}
-
-#playBtn {
-  min-width: 92px;
-  color: #211739;
-  background: linear-gradient(120deg, #d8c5ff, #a9d6ff);
-  border: 1px solid rgba(255,255,255,.5);
-  font-weight: 700;
-  box-shadow: 0 5px 20px rgba(170, 157, 255, .2);
-}
-
-#playBtn:hover {
-  filter: brightness(1.1);
-}
-
-#stopBtn {
-  background: rgba(255,255,255,.07);
-}
-
-#seek {
-  flex: 1;
-  min-width: 50px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-#timeLabel {
-  min-width: 108px;
-  text-align: right;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* =========================================================
-   CONTROL NAVIGATION
-   ========================================================= */
-
-.control-heading {
-  width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 14px;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 24px;
+  margin-bottom: -1px; /* 패널 윗선에 살짝 겹쳐서 '꽂힌' 느낌 */
 }
 
-.control-heading h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 500;
-  letter-spacing: -.02em;
-}
-
-.control-heading p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.glass-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 6px;
-  border-radius: 999px;
-  background: rgba(255,255,255,.055);
-  border: 1px solid var(--line);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-}
-
-.glass-nav a {
-  padding: 9px 15px;
-  border-radius: 999px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 12px;
-  transition: .2s ease;
-}
-
-.glass-nav a:hover {
-  color: white;
-  background: rgba(255,255,255,.12);
-}
-
-/* =========================================================
-   SETTINGS PANEL
-   ========================================================= */
-
-#panel {
-  width: 100%;
-  height: auto;
-  position: static;
-  overflow: visible;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-  background: transparent;
-  border: 0;
-  scrollbar-width: thin;
-}
-
-#panel > h1 {
-  display: none;
-}
-
-section {
-  min-width: 0;
-  margin: 0;
-  padding: 21px;
+.idx-tabs button {
+  --tab: var(--pink); /* 탭마다 팔레트 색 하나씩 */
   position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(145deg,
-      rgba(255,255,255,.105),
-      rgba(255,255,255,.045) 60%,
-      rgba(184,160,255,.055));
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 96px;
+  height: 34px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+  background: rgba(242, 238, 232, .05);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    height .35s var(--ease),
+    color .3s var(--ease),
+    background .3s var(--ease),
+    box-shadow .35s var(--ease);
 }
 
-section::before {
+/* 포스트잇처럼 윗부분에 색 띠 */
+.idx-tabs button::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 18px;
-  right: 18px;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent,
-    rgba(255,255,255,.3),
-    transparent);
-  pointer-events: none;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--tab);
+  box-shadow: 0 0 10px var(--tab);
+  opacity: .5;
+  transition: opacity .3s var(--ease);
 }
 
-section h3 {
+.idx-tabs button:nth-child(2) { --tab: var(--mauve); }
+.idx-tabs button:nth-child(3) { --tab: var(--steel); }
+.idx-tabs button:nth-child(4) { --tab: var(--mauve); }
+.idx-tabs button:nth-child(5) { --tab: var(--pink); }
+
+.idx-tabs button:hover {
+  color: var(--warm-white);
+  background: rgba(242, 238, 232, .09);
+  border-color: var(--line);
+  box-shadow: none;
+  transform: none;
+}
+
+.idx-tabs button:hover::before {
+  opacity: .85;
+}
+
+.idx-tabs button.active,
+.idx-tabs button.is-active,
+.idx-tabs button.active:hover,
+.idx-tabs button.is-active:hover {
+  height: 42px;
+  color: var(--warm-white);
+  font-weight: 700;
+  background: linear-gradient(180deg,
+    rgba(242, 238, 232, .18),
+    rgba(242, 238, 232, .10));
+  box-shadow: 0 -8px 22px -10px var(--tab);
+}
+
+.idx-tabs button.active::before,
+.idx-tabs button.is-active::before {
+  opacity: 1;
+}
+
+/* 왼쪽 탭 줄: 스튜디오에서는 폰트·모션·배경·테마만, 위쪽 '내보내기' 메뉴 상태에서는 내보내기 탭 하나만
+   (버튼은 DOM에 남겨 두고 숨기기만 해요 — studio.js의 탭 전환 코드가 그대로 쓰이도록) */
+body[data-mode="studio"] #sidebar .tab-export {
+  display: none;
+}
+
+body[data-mode="export"] #sidebar .tabs button:not(.tab-export) {
+  display: none;
+}
+
+/* 프레임 안쪽 공통: 제목 */
+.panel h2,
+#setupScreen section h3 {
   display: flex;
   align-items: center;
   gap: 9px;
   margin: 0 0 17px;
-  color: #e4d9ff;
+  color: var(--warm-white);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: .015em;
 }
 
-section h3::before {
+.panel h2::before,
+#setupScreen section h3::before {
   content: "";
   width: 7px;
   height: 7px;
   flex: none;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--pink));
-  box-shadow: 0 0 12px rgba(190,160,255,.65);
+  background: linear-gradient(135deg, var(--pink), var(--mauve));
+  box-shadow: 0 0 12px rgba(214, 160, 170, .6);
 }
 
-/* Music and lyric sections span full width */
+section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
 
-#panel > section:nth-of-type(1),
-#panel > section:nth-of-type(2) {
-  grid-column: 1 / -1;
+
+/* =========================================================
+   5. 설정 화면 (음악 · 가사)
+   ========================================================= */
+
+#setupScreen {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.setupIntro {
+  flex: none;
+  padding: 0 6px 14px;
+}
+
+.setupIntro h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.setupIntro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.idx-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#setupFrame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.frame-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 26px 24px 18px;
+  border-radius: inherit;
+  scrollbar-gutter: stable;
+}
+
+/* JS가 켜졌을 때: 선택된 탭의 섹션만 보여요 */
+body.ui-ready #setupScreen section:not(.is-active) {
+  display: none;
+}
+
+body:not(.ui-ready) #setupTabs {
+  display: none;
+}
+
+.setupActions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.primary {
+  color: #3a2230;
+  font-weight: 700;
+  background: var(--pink-grad);
+  border: 1px solid rgba(255, 255, 255, .42);
+  box-shadow:
+    0 8px 26px rgba(214, 160, 170, .26),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+.primary:hover {
+  background: var(--pink-grad-hover);
+  border-color: rgba(255, 255, 255, .6);
+  box-shadow:
+    0 10px 34px rgba(214, 160, 170, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+.setupActions .primary {
+  padding: 11px 22px;
+}
+
+/* 음악 소스 전환 (파일 업로드 / YouTube) */
+.mode-row {
+  margin: 12px 0;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(37, 37, 42, .45);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, .25);
+}
+
+.mode-row button {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mode-row button:hover {
+  background: rgba(242, 238, 232, .08);
+  box-shadow: none;
+}
+
+.mode-row button.active {
+  color: #3a2230;
+  font-weight: 700;
+  background: var(--pink-grad);
+  box-shadow:
+    0 4px 18px rgba(214, 160, 170, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+#fileSection,
+#youtubeSection {
+  margin-top: 12px;
+}
+
+#audioName {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(242, 238, 232, .04);
+}
+
+#youtubeStatus {
+  margin: 9px 0;
+}
+
+
+/* =========================================================
+   6. 스튜디오
+   ┌──────────────┬──────────────────────────────┐
+   │ 탭 + 패널    │  프리뷰 + 가사 타임라인        │
+   ├──────────────┼──────────────────────────────┤
+   │ 지금 재생 ▶ ■│  00:00 / 00:24 ─────────────  │
+   └──────────────┴──────────────────────────────┘
+   ========================================================= */
+
+#editorScreen {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 예전 '← 음악·가사 변경' 버튼은 상단 '음악 선택' 메뉴가 대신 눌러줘요 (기능은 그대로 살아 있어요) */
+.quickbar {
+  display: none;
+}
+
+#workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "side stage"
+    "now  bar";
+  gap: var(--gap) 20px;
+}
+
+/* #bar 자체는 상자가 없고, 안의 두 카드가 격자에 바로 들어가요 (flow.js 호환 때문에 id · 포함 관계 유지) */
+#bar {
+  display: contents;
+}
+
+/* ---------- 왼쪽: 탭 + 패널 ---------- */
+
+#sidebar {
+  grid-area: side;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#panelFrame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#panel {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px 22px 30px;
+  border-radius: inherit;
+  scrollbar-gutter: stable;
+  /* 위·아래 끝에서 내용이 부드럽게 사라져요 */
+  -webkit-mask-image: linear-gradient(transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
+}
+
+.panel label[data-key] {
+  margin: 12px 0;
+}
+
+#themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#themes button {
+  border-radius: 999px;
+  padding: 9px 15px;
+}
+
+#swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+/* 색 견본은 JS가 inline으로 배경색을 넣으니 background는 건드리지 않아요 */
+#swatches button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(242, 238, 232, .5);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .28);
+}
+
+#swatches button:hover {
+  transform: scale(1.12);
+  border-color: var(--warm-white);
+}
+
+#applyPalette {
+  margin: 6px 0;
+}
+
+.export-actions {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+
+#savePng,
+#recordVideo {
+  width: 100%;
+  padding: 13px;
+}
+
+#savePng {
+  color: #3a2230;
+  font-weight: 700;
+  background: var(--pink-grad);
+  border: 1px solid rgba(255, 255, 255, .42);
+  box-shadow:
+    0 8px 26px rgba(214, 160, 170, .26),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+#savePng:hover {
+  background: var(--pink-grad-hover);
+  border-color: rgba(255, 255, 255, .6);
+  box-shadow:
+    0 10px 34px rgba(214, 160, 170, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+/* ---------- 오른쪽: 프리뷰 프레임 ---------- */
+
+main.stage {
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-xl);
+}
+
+.stagehead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+main.stage > .stagehead {
+  padding: 0 6px;
+}
+
+.stage-title {
+  color: var(--pink);
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+
+#segmentLabel {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+#goPlay {
+  padding: 8px 16px;
+}
+
+/* canvas가 들어가는 칸: 남는 공간 안에서 16:9를 지키며 가운데로 */
+#stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* p5가 canvas에 인라인으로 크기를 넣기 때문에 !important로 덮어써요 */
+#stage canvas {
+  display: block;
+  flex: none;
+  width: min(100cqw, calc(100cqh * 16 / 9)) !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  border: 1px solid rgba(242, 238, 232, .12);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .28);
+}
+
+/* ---------- 가사 타임라인 카드 ---------- */
+
+.sectioncard {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: rgba(37, 37, 42, .38);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, .2);
+}
+
+.sectioncard > .stagehead {
+  flex: 1 1 100%;
+}
+
+.sectioncard > .stagehead span:first-child {
+  margin-right: auto;
+}
+
+#scopeLabel {
+  color: var(--pink);
+  white-space: nowrap;
+}
+
+/* 예전 타임스탬프 버튼 줄은 화면에서 숨겨요.
+   (studio.js가 버튼을 계속 만들고 .active 표시를 갱신해서 요소 자체는 남겨 두고,
+    ui.js가 이 버튼들을 '읽어서' 아래 진행 바에 구분선을 그리고, 구분선을 누르면 이 버튼을 대신 눌러줘요) */
+#timeline {
+  display: none;
+}
+
+/* 줄 1: ← 가사 선택 →  ·  편집 범위 [선택]
+   줄 2: 시작 · 끝 · 선택 범위에 적용 · 현재 문장 초기화
+   두 .transport 상자를 풀어서(display: contents) 한 흐름에 놓고, order 로 줄 1 / 줄 2를 나눠요.
+   ::after 는 두 줄 사이의 '줄바꿈' 역할이에요. */
+.sectioncard .transport {
+  display: contents;
+}
+
+#prev,
+#segment,
+#next,
+label.inline {
+  order: 1;
+}
+
+.sectioncard::after {
+  content: "";
+  order: 2;
+  flex: 1 1 100%;
+  height: 0;
+}
+
+#rangeControls label,
+#applyAll,
+#reset {
+  order: 3;
+}
+
+#scopeStatus {
+  order: 4;
+}
+
+#segment {
+  flex: 1 1 140px;
+  min-width: 100px;
+}
+
+/* 시작 · 끝 칸이 바로 옆 칸들과 같은 줄에 놓이도록 상자를 풀어 줘요 */
+#rangeControls {
+  display: contents;
+}
+
+#rangeControls label {
+  flex: 1 1 150px;
+  min-width: 0;
+  margin: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+label.inline {
+  margin: 0;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* '시작' · '끝' 칸: 닫혀 있을 땐 '시간 + 첫 두 단어'만, 펼치면 전체 가사가 그대로 보여요.
+   select의 글자는 투명하게 두고(ui.js가 짧은 글자를 위에 겹쳐 보여줘요), 펼친 목록은 원래 글자색 그대로예요 */
+.sel-short {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+.sel-short select {
+  width: 100%;
+  color: transparent;
+}
+
+.sel-short .sel-text {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  right: 32px;
+  transform: translateY(-50%);
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+#applyAll,
+#reset {
+  flex: none;
+  white-space: nowrap;
+}
+
+#scopeStatus {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 11px;
+}
+
+/* ---------- 하단: 지금 재생 카드 ---------- */
+
+#nowPlaying {
+  grid-area: now;
+  min-width: 0;
+  min-height: var(--now-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 20px;
+  border-radius: var(--radius-lg);
+}
+
+.np-eq {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+
+.np-eq i {
+  width: 3px;
+  height: 25%;
+  border-radius: 2px;
+  background: var(--pink);
+  box-shadow: 0 0 8px rgba(214, 160, 170, .6);
+  animation: eqBounce 1s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.np-eq i:nth-child(2) { animation-delay: -.4s; }
+.np-eq i:nth-child(3) { animation-delay: -.75s; }
+
+body[data-playing="true"] .np-eq i {
+  animation-play-state: running;
+}
+
+.np-text {
+  flex: 1;
+  min-width: 0;
+}
+
+#npTitle,
+#npSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#npTitle {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#npSub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.np-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 재생/일시정지: sketch.js가 글자('재생' ↔ '일시정지')를 바꿔 넣는 버튼이라
+   글자는 숨기고 아이콘은 CSS로 그려요 (상태는 ui.js가 data-state로 알려줘요) */
+#playBtn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 0;
+  color: #3a2230;
+  border-radius: 50%;
+  background: var(--pink-grad);
+  border: 1px solid rgba(255, 255, 255, .42);
+  box-shadow:
+    0 6px 22px rgba(214, 160, 170, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+#playBtn:hover {
+  background: var(--pink-grad-hover);
+  border-color: rgba(255, 255, 255, .6);
+  box-shadow:
+    0 8px 30px rgba(214, 160, 170, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+#playBtn::before,
+#stopBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+#playBtn::before {
+  width: 20px;
+  height: 20px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E");
+}
+
+#playBtn[data-state="playing"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='5' width='4.5' height='14' rx='1.4'/%3E%3Crect x='13.5' y='5' width='4.5' height='14' rx='1.4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='5' width='4.5' height='14' rx='1.4'/%3E%3Crect x='13.5' y='5' width='4.5' height='14' rx='1.4'/%3E%3C/svg%3E");
+}
+
+#stopBtn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 0;
+  border-radius: 50%;
+}
+
+#stopBtn::before {
+  width: 14px;
+  height: 14px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='5' width='14' height='14' rx='2.4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='5' width='14' height='14' rx='2.4'/%3E%3C/svg%3E");
+}
+
+/* ---------- 하단: 시간 + 탐색 바 ---------- */
+
+#timeCard {
+  grid-area: bar;
+  min-width: 0;
+  min-height: var(--now-h);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 26px;
+  border-radius: var(--radius-lg);
+}
+
+#timeLabel {
+  flex: none;
+  min-width: 104px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 진행 바 + 가사 구간 구분선 */
+#seekWrap {
+  position: relative;
+  flex: 1;
+  min-width: 50px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+#seek {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* 구분선 층: 손잡이(17px) 반 칸만큼 안쪽에 두어, 구분선 위치와 손잡이 위치가 정확히 맞아요 */
+#segMarks {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 8.5px;
+  right: 8.5px;
+  z-index: 2;
+  pointer-events: none;   /* 층 자체는 클릭을 막지 않고, 구분선 버튼만 클릭을 받아요 */
+}
+
+#segMarks .seg-mark {
+  --w: 12px;                       /* 클릭 가능한 폭 (구분선끼리 가까우면 ui.js가 좁혀 줘요) */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: var(--w);
+  margin: 0 0 0 calc(var(--w) / -2);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+  transform: none;
+}
+
+#segMarks .seg-mark:hover,
+#segMarks .seg-mark:active,
+#segMarks .seg-mark:focus-visible {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+#segMarks .seg-mark:focus-visible {
+  outline: none;
+}
+
+/* 눈에 보이는 가는 선 */
+#segMarks .seg-line {
+  display: block;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(242, 238, 232, .38);
+  transition:
+    height .22s var(--ease),
+    background .22s var(--ease),
+    box-shadow .22s var(--ease),
+    opacity .22s var(--ease);
+}
+
+/* 지금 편집 중인 구간 / 편집 범위에 들어간 구간 */
+#segMarks .seg-mark.is-active .seg-line {
+  height: 18px;
+  background: var(--pink);
+  box-shadow: 0 0 10px rgba(214, 160, 170, .75);
+}
+
+#segMarks .seg-mark.in-range:not(.is-active) .seg-line {
+  height: 15px;
+  background: rgba(214, 160, 170, .85);
+}
+
+/* 호버: 더 밝게 반짝여요 */
+#segMarks .seg-mark:hover .seg-line,
+#segMarks .seg-mark:focus-visible .seg-line {
+  height: 18px;
+  background: #fff3f0;
+  box-shadow:
+    0 0 8px rgba(255, 224, 228, .9),
+    0 0 18px rgba(214, 160, 170, .7);
+  animation: segShimmer 1.1s ease-in-out infinite;
+}
+
+/* 누르는 동안: 살짝 더 길어져요 */
+#segMarks .seg-mark:active .seg-line {
+  height: 26px;
+  animation: none;
+}
+
+/* 호버 말풍선: 시간 + 가사 */
+#segMarks .seg-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  max-width: 240px;
+  padding: 6px 10px;
+  overflow: hidden;
+  color: var(--warm-white);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: rgba(37, 37, 42, .92);
+  border: 1px solid var(--line-bright);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4), 0 0 14px rgba(214, 160, 170, .12);
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
+  pointer-events: none;
+}
+
+#segMarks .seg-mark[data-edge="l"] .seg-tip {
+  left: 0;
+  transform: translate(-8px, 4px);
+}
+
+#segMarks .seg-mark[data-edge="r"] .seg-tip {
+  left: auto;
+  right: 0;
+  transform: translate(8px, 4px);
+}
+
+#segMarks .seg-mark:hover .seg-tip,
+#segMarks .seg-mark:focus-visible .seg-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#segMarks .seg-mark[data-edge="l"]:hover .seg-tip,
+#segMarks .seg-mark[data-edge="l"]:focus-visible .seg-tip {
+  transform: translate(-8px, 0);
+}
+
+#segMarks .seg-mark[data-edge="r"]:hover .seg-tip,
+#segMarks .seg-mark[data-edge="r"]:focus-visible .seg-tip {
+  transform: translate(8px, 0);
 }
 
 /* =========================================================
-   LABELS & FORM ELEMENTS
+   7. 완성본 재생 화면
+   ========================================================= */
+
+#playScreen {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.playtop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+}
+
+.playtop .hint {
+  margin: 0 auto 0 4px;
+}
+
+.playtop .grp {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 화면 높이에 맞춰 16:9를 지키며 가운데로 (패딩 12px × 2 = 24px 을 계산에 넣어요) */
+#playStageHost {
+  flex: none;
+  align-self: center;
+  width: min(100%, calc((100dvh - 274px) * 16 / 9 + 24px));
+  min-width: 280px;
+  padding: 12px;
+  border-radius: var(--radius-xl);
+}
+
+#playStageHost canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  border: 1px solid rgba(242, 238, 232, .12);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .28);
+}
+
+/* 전체화면(fsBtn)일 때는 화면 전체를 쓰고 캔버스는 비율을 지키며 가운데로 */
+#playStageHost:fullscreen {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: none;
+}
+
+#playStageHost:fullscreen::after {
+  display: none;
+}
+
+#playStageHost:fullscreen canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#playNote {
+  flex: none;
+  margin: 0;
+  text-align: center;
+}
+
+
+/* =========================================================
+   8. 폼 요소 · 버튼
    ========================================================= */
 
 label {
@@ -470,8 +1350,28 @@ label {
   justify-content: space-between;
   gap: 14px;
   margin: 12px 0;
-  color: #e6e0f7;
-  font-size: 12px;
+  color: rgba(242, 238, 232, .88);
+  font-size: 13px;
+}
+
+/* 이름 + 입력이 세로로 쌓이는 라벨 (studio.js가 만드는 label[data-key]는 가로 배치 그대로) */
+label:not([data-key]):not(.inline) {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 7px;
+}
+
+.controlname {
+  flex: 1;
+  min-width: 0;
+}
+
+.controlname output {
+  margin-left: 8px;
+  color: var(--pink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 label.check {
@@ -483,71 +1383,174 @@ label.check {
 
 label.check input {
   margin-top: 2px;
-  accent-color: var(--accent);
+  accent-color: var(--pink);
 }
 
 input[type="text"],
+input[type="password"],
+input[type="number"],
 textarea,
 select {
   min-width: 0;
   color: var(--text);
-  background: rgba(10, 10, 30, .38);
-  border: 1px solid rgba(224,216,255,.19);
+  background: rgba(37, 37, 42, .50);
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   font: inherit;
-  transition: .2s ease;
+  font-size: 13px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .22);
+  transition:
+    border-color .25s var(--ease),
+    box-shadow .25s var(--ease),
+    background .25s var(--ease);
 }
 
 input[type="text"],
+input[type="password"],
+input[type="number"],
 textarea {
   width: 100%;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: rgba(200,192,224,.48);
+  color: rgba(242, 238, 232, .36);
+}
+
+input[type="text"]:hover,
+input[type="password"]:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--line-bright);
 }
 
 input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: rgba(190,171,255,.8);
-  box-shadow: 0 0 0 3px rgba(177,151,255,.12);
-  background: rgba(12, 12, 34, .58);
+  border-color: rgba(214, 160, 170, .75);
+  box-shadow:
+    0 0 0 3px rgba(214, 160, 170, .14),
+    0 0 18px rgba(214, 160, 170, .12),
+    inset 0 1px 3px rgba(0, 0, 0, .22);
+  background: rgba(37, 37, 42, .72);
 }
 
 select {
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23A99BAF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
 }
 
 select option {
-  color: white;
-  background: #201d3d;
+  color: var(--warm-white);
+  background: var(--surface);
 }
 
-label select {
+label[data-key] select,
+label[data-key] input[type="range"] {
   width: 58%;
 }
 
-label input[type="range"] {
-  width: 58%;
-  accent-color: var(--accent);
+/* ---- Range: 얇은 유리 트랙 + 빛나는 손잡이 ---- */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
   cursor: pointer;
 }
 
-label input[type="color"] {
+label:not([data-key]) input[type="range"] {
+  width: 100%;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(214, 160, 170, .35), rgba(242, 238, 232, .14));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(214, 160, 170, .35), rgba(242, 238, 232, .14));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--warm-white) 55%, #d9d2cb);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow:
+    0 0 0 3px rgba(214, 160, 170, .18),
+    0 2px 10px rgba(214, 160, 170, .45);
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--warm-white) 55%, #d9d2cb);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow:
+    0 0 0 3px rgba(214, 160, 170, .18),
+    0 2px 10px rgba(214, 160, 170, .45);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 5px rgba(214, 160, 170, .2),
+    0 2px 14px rgba(214, 160, 170, .6);
+}
+
+input[type="range"]:focus-visible {
+  outline: none;
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 5px rgba(214, 160, 170, .3),
+    0 2px 14px rgba(214, 160, 170, .6);
+}
+
+/* ---- Color ---- */
+
+input[type="color"] {
   width: 46px;
   height: 32px;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(255,255,255,.08);
+  background: rgba(242, 238, 232, .07);
   border: 1px solid var(--line);
   cursor: pointer;
+  transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
 }
 
-label input[type="file"] {
+input[type="color"]:hover {
+  border-color: rgba(214, 160, 170, .55);
+  box-shadow: 0 0 14px rgba(214, 160, 170, .16);
+}
+
+/* ---- File ---- */
+
+label[data-key] input[type="file"] {
   width: 58%;
 }
 
@@ -559,17 +1562,19 @@ input[type="file"] {
 
 input[type="file"]::file-selector-button {
   margin-right: 8px;
-  padding: 8px 11px;
-  color: white;
+  padding: 8px 12px;
+  color: var(--warm-white);
   font: inherit;
-  background: rgba(255,255,255,.1);
+  background: rgba(242, 238, 232, .09);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 999px;
   cursor: pointer;
+  transition: background .2s var(--ease), border-color .2s var(--ease);
 }
 
 input[type="file"]::file-selector-button:hover {
-  background: rgba(255,255,255,.18);
+  background: rgba(214, 160, 170, .18);
+  border-color: rgba(214, 160, 170, .5);
 }
 
 textarea {
@@ -593,7 +1598,7 @@ textarea {
 .hint {
   margin: 8px 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -601,157 +1606,79 @@ details {
   margin: 13px 0;
   padding: 12px 13px;
   border: 1px solid var(--line);
-  border-radius: 13px;
-  background: rgba(255,255,255,.035);
+  border-radius: 14px;
+  background: rgba(242, 238, 232, .03);
 }
 
 summary {
   cursor: pointer;
-  color: #d8ccff;
-  font-size: 12px;
+  color: var(--pink);
+  font-size: 13px;
 }
 
-/* =========================================================
-   BUTTONS
-   ========================================================= */
+details[open] > summary {
+  margin-bottom: 6px;
+}
+
+/* ---- Buttons ---- */
 
 button {
+  position: relative;   /* 물결 효과(::after)를 버튼 안에 가두기 위해 */
+  overflow: hidden;
   padding: 9px 15px;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
-  background: rgba(255,255,255,.09);
-  border: 1px solid rgba(255,255,255,.17);
+  font-size: 12.5px;
+  background: rgba(242, 238, 232, .07);
+  border: 1px solid rgba(242, 238, 232, .16);
   border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
   cursor: pointer;
   transition:
-    transform .18s ease,
-    background .18s ease,
-    border-color .18s ease,
-    box-shadow .18s ease;
+    transform .22s var(--ease),
+    background .22s var(--ease),
+    border-color .22s var(--ease),
+    box-shadow .22s var(--ease);
 }
 
 button:hover {
-  background: rgba(255,255,255,.16);
-  border-color: rgba(204,185,255,.55);
-  box-shadow: 0 5px 18px rgba(140,120,255,.12);
+  background: rgba(242, 238, 232, .13);
+  border-color: rgba(214, 160, 170, .55);
+  box-shadow:
+    0 0 20px rgba(214, 160, 170, .18),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+  transform: translateY(-1px);
 }
 
 button:active {
-  transform: scale(.98);
+  transform: scale(.97);
 }
 
-#savePng {
-  width: 100%;
-  margin-top: 10px;
-  padding: 13px;
-  color: #211936;
-  font-weight: 700;
-  background: linear-gradient(115deg, #d8c3ff, #a8d9ff 58%, #ffc4e6);
-  border: 1px solid rgba(255,255,255,.55);
-  box-shadow: 0 8px 24px rgba(172,149,255,.2);
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgba(214, 160, 170, .7);
+  outline-offset: 2px;
 }
 
-#savePng:hover {
-  filter: brightness(1.08);
+/* .primary / #savePng / #playBtn 는 위에서 따로 정의한 분홍 버튼 (hover 때 위 규칙보다 우선하도록 한 번 더) */
+button.primary:hover,
+#savePng:hover,
+#playBtn:hover {
+  background: var(--pink-grad-hover);
 }
 
-#themes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+#playBtn:hover {
+  transform: none;
 }
 
-#themes button {
-  border-radius: 999px;
-  padding: 9px 15px;
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
 }
 
-#swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0;
-}
-
-#swatches button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(255,255,255,.45);
-  box-shadow: 0 3px 12px rgba(0,0,0,.2);
-}
-
-#applyPalette {
-  margin: 6px 0;
-}
 
 /* =========================================================
-   MUSIC SOURCE
-   ========================================================= */
-
-.mode-row {
-  margin: 12px 0;
-  padding: 5px;
-  border-radius: 15px;
-  background: rgba(0,0,0,.16);
-  border: 1px solid var(--line);
-}
-
-.mode-row button {
-  flex: 1;
-  border: 0;
-  border-radius: 11px;
-  background: transparent;
-}
-
-.mode-row button.active {
-  color: #251b42;
-  font-weight: 700;
-  background: linear-gradient(120deg, #d9c6ff, #acd9ff);
-  box-shadow: 0 4px 15px rgba(168,145,255,.2);
-}
-
-#fileSection,
-#youtubeSection {
-  margin-top: 12px;
-}
-
-#audioName {
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(255,255,255,.045);
-}
-
-#youtubeStatus {
-  margin: 9px 0;
-}
-
-#youtubePlayerWrap {
-  position: relative;
-  width: 100%;
-  min-height: 200px;
-  aspect-ratio: 16 / 9;
-  margin-top: 13px;
-  overflow: hidden;
-  border-radius: 16px;
-  background: rgba(0,0,0,.38);
-  border: 1px solid var(--line);
-}
-
-#youtubePlayerWrap #youtubePlayer,
-#youtubePlayerWrap iframe {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-/* =========================================================
-   SEARCH RESULTS
+   9. 검색 결과 · YouTube 플레이어
    ========================================================= */
 
 #results,
@@ -765,13 +1692,8 @@ button:active {
   overflow-y: auto;
 }
 
-#results {
-  max-height: 260px;
-}
-
-#ytResults {
-  max-height: 390px;
-}
+#results { max-height: 260px; }
+#ytResults { max-height: 390px; }
 
 #results li,
 #ytResults li {
@@ -786,13 +1708,8 @@ button:active {
   font-size: 12px;
 }
 
-.synced {
-  color: var(--mint);
-}
-
-.nosync {
-  color: var(--muted);
-}
+.synced { color: var(--pink); }
+.nosync { color: var(--subtle); }
 
 #ytResults button {
   width: 100%;
@@ -831,18 +1748,112 @@ button:active {
 }
 
 #ytResults button.selected {
-  background: rgba(185,165,255,.16);
-  border-color: var(--accent);
-  box-shadow: 0 0 20px rgba(185,165,255,.1);
+  background: rgba(214, 160, 170, .15);
+  border-color: var(--pink);
+  box-shadow: 0 0 22px rgba(214, 160, 170, .16);
 }
 
+/* ---- YouTube 원본 플레이어 ----
+   정책상 YouTube 플레이어는 화면에 계속 보여야 해요(≥200px). 숨기지 않고 '자리만' 옮겨요.
+   · 좁은 화면 : 헤더 아래에 카드로 (기본)
+   · 스튜디오  : 왼쪽 아래(지금 재생 카드 바로 위) — 사이드바가 그만큼 자리를 비켜줘요
+   · 설정/재생 : 오른쪽에 떠 있어요 */
+
+#playerDock {
+  flex: none;
+  width: min(420px, 100%);
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: rgba(37, 37, 42, .45);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+#playerDock .hint {
+  margin: 8px 2px 0;
+  font-size: 11px;
+}
+
+#youtubePlayerWrap {
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .38);
+  border: 1px solid var(--line);
+}
+
+#youtubePlayerWrap #youtubePlayer,
+#youtubePlayerWrap iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (min-width: 1001px) and (min-height: 640px) {
+
+  /* 스튜디오: 왼쪽 아래 */
+  body[data-view="editor"] #playerDock {
+    position: fixed;
+    z-index: 5;
+    left: var(--pad-x);
+    bottom: calc(22px + var(--now-h) + var(--gap));
+    width: var(--side-w);
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  body[data-view="editor"] #playerDock .hint {
+    display: none;
+  }
+
+  body[data-view="editor"].has-dock #sidebar {
+    padding-bottom: calc(max(200px, var(--side-w) * .5625) + var(--gap));
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 640px) {
+
+  /* 설정 · 재생 화면: 오른쪽에 떠 있기 */
+  body[data-view="setup"] #playerDock,
+  body[data-view="play"] #playerDock {
+    position: fixed;
+    z-index: 5;
+    top: calc(var(--pad-y) + 90px);
+    right: var(--pad-x);
+    width: 340px;
+  }
+
+  body[data-view="setup"].has-dock #setupScreen {
+    margin-left: 0;
+    width: min(860px, calc(100% - 340px - 24px));
+  }
+
+  body[data-view="play"].has-dock #playScreen {
+    margin-left: 0;
+    width: calc(100% - 340px - 24px);
+  }
+}
+
+
 /* =========================================================
-   SCROLLBARS
+   스크롤바
    ========================================================= */
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(190,170,255,.4) transparent;
+  scrollbar-color: rgba(169, 155, 175, .4) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -855,118 +1866,300 @@ button:active {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(190,170,255,.28);
+  background: rgba(169, 155, 175, .3);
   border-radius: 20px;
 }
 
+
 /* =========================================================
-   RESPONSIVE
+   10. 모션
    ========================================================= */
 
-@media (min-width: 1200px) {
-  #panel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(16px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes paneIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 설정 화면에서 '음악' → '가사'로 자동 이동할 때, 떠나는 쪽: 살짝(10px) 내려앉으며 사라져요 */
+@keyframes paneOut {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rippleOut {
+  from { opacity: 1; transform: scale(.35); }
+  to   { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow:
+      0 6px 22px rgba(214, 160, 170, .28),
+      0 0 0 0 rgba(214, 160, 170, .42),
+      inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 6px 22px rgba(214, 160, 170, .28),
+      0 0 0 14px rgba(214, 160, 170, 0),
+      inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+}
+
+/* 구분선 호버 반짝임 */
+@keyframes segShimmer {
+  0%, 100% { opacity: .78; }
+  50%      { opacity: 1; }
+}
+
+@keyframes eqBounce {
+  0%, 100% { height: 25%; }
+  50%      { height: 100%; }
+}
+
+/* 1) 화면이 열릴 때: 위에서부터 차례로 떠오르며 나타나요 (설정 ↔ 스튜디오 ↔ 재생 전환 때도 다시 재생돼요) */
+#brandHeader        { animation: riseIn .7s var(--ease) both; }
+.idx-tabs,
+.setupIntro         { animation: riseIn .7s var(--ease) .06s both; }
+.glass-frame        { animation: riseIn .8s var(--ease) .12s both; }
+main.stage          { animation: riseIn .9s var(--ease) .2s both; }
+#nowPlaying         { animation: riseIn .8s var(--ease) .3s both; }
+#timeCard           { animation: riseIn .8s var(--ease) .36s both; }
+.playtop            { animation: riseIn .7s var(--ease) .06s both; }
+#playStageHost      { animation: riseIn .9s var(--ease) .16s both; }
+#playerDock         { animation: fadeUp .6s var(--ease) .3s both; }
+
+/* 2) 버튼을 누르면 누른 자리에서 은은한 물결이 퍼져요 (ui.js가 위치를 알려줘요) */
+button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transform-origin: var(--rx, 50%) var(--ry, 50%);
+  background: radial-gradient(circle at var(--rx, 50%) var(--ry, 50%),
+    rgba(255, 255, 255, .42) 0,
+    rgba(255, 255, 255, .14) 38%,
+    transparent 66%);
+}
+
+button.rippling::after {
+  animation: rippleOut .65s ease-out;
+}
+
+/* 3) 탭을 바꾸거나 소스를 바꾸면 새로 나타나는 쪽이 부드럽게 떠올라요 */
+.panel:not([hidden]),
+#setupScreen section.is-active {
+  animation: paneIn .5s var(--ease) both;
+}
+
+#fileSection:not([hidden]),
+#youtubeSection:not([hidden]) {
+  animation: fadeUp .45s var(--ease) both;
+}
+
+#setupScreen section.is-active.leaving {
+  animation: paneOut .32s var(--ease) both;
+}
+
+/* 4) 재생 중에는 재생 버튼이 숨 쉬듯 빛나요 */
+#playBtn[data-state="playing"] {
+  animation: pulseRing 2.2s ease-out infinite;
+}
+
+/* 5) 검색 결과가 한 줄씩 차례로 들어와요 */
+#results li,
+#ytResults li {
+  animation: slideIn .5s var(--ease) both;
+}
+
+#results li:nth-child(2),  #ytResults li:nth-child(2)  { animation-delay: .05s; }
+#results li:nth-child(3),  #ytResults li:nth-child(3)  { animation-delay: .10s; }
+#results li:nth-child(4),  #ytResults li:nth-child(4)  { animation-delay: .15s; }
+#results li:nth-child(5),  #ytResults li:nth-child(5)  { animation-delay: .20s; }
+#results li:nth-child(6),  #ytResults li:nth-child(6)  { animation-delay: .25s; }
+#results li:nth-child(7),  #ytResults li:nth-child(7)  { animation-delay: .30s; }
+#results li:nth-child(8),  #ytResults li:nth-child(8)  { animation-delay: .35s; }
+#results li:nth-child(9),  #ytResults li:nth-child(9)  { animation-delay: .40s; }
+#results li:nth-child(n+10), #ytResults li:nth-child(n+10) { animation-delay: .45s; }
+
+
+/* =========================================================
+   11. 반응형
+   ========================================================= */
+
+/* 높이가 낮은 노트북: 타임라인 안내 문구를 숨겨 프리뷰 공간을 아껴요 */
+@media (max-height: 800px) {
+  #scopeStatus {
+    display: none;
+  }
+}
+
+/* 태블릿 · 모바일 · 낮은 화면: 위에서 아래로 쌓여요 (페이지 전체가 스크롤) */
+@media (max-width: 1000px), (max-height: 639px) {
+  html,
+  body {
+    height: auto;
   }
 
-  section {
-    padding: 24px;
+  body {
+    overflow: auto;
+  }
+
+  #app {
+    height: auto;
+    min-height: 100vh;
+    padding: 16px 16px 40px;
+    gap: 14px;
+  }
+
+  #setupScreen,
+  #editorScreen,
+  #playScreen {
+    flex: none;
+  }
+
+  #workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "stage"
+      "now"
+      "bar"
+      "side";
+    gap: 14px;
+  }
+
+  main.stage {
+    padding: 12px;
+  }
+
+  #stage {
+    container-type: inline-size;
+    aspect-ratio: 16 / 9;
+    flex: none;
+  }
+
+  #stage canvas {
+    width: 100cqw !important;
+  }
+
+  #sidebar {
+    padding-bottom: 0;
+  }
+
+  #panelFrame {
+    flex: none;
+  }
+
+  #panel {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  #setupFrame {
+    flex: none;
+  }
+
+  .frame-body {
+    overflow: visible;
+  }
+
+  .idx-tabs {
+    padding: 0 16px;
+  }
+
+  #playStageHost {
+    width: 100%;
   }
 }
 
 @media (max-width: 760px) {
-  #app {
-    padding: 18px 14px 40px;
-    gap: 17px;
-  }
-
   #brandHeader {
-    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
-  .brand-orb {
-    width: 42px;
-    height: 42px;
+  .brand-logo {
+    height: 38px;
+  }
+
+  #modeNav {
+    width: 100%;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 9px 8px;
+  }
+
+  .glass-frame {
+    border-radius: 22px;
+  }
+
+  main.stage {
+    border-radius: 22px;
+  }
+
+  #stage canvas,
+  #playStageHost canvas {
     border-radius: 14px;
   }
 
-  .header-status {
-    padding: 8px 10px;
-    font-size: 10px;
-  }
-
-  #panel {
-    grid-template-columns: 1fr;
-    gap: 13px;
-  }
-
-  #panel > section:nth-of-type(1),
-  #panel > section:nth-of-type(2) {
-    grid-column: auto;
-  }
-
-  section {
-    padding: 18px;
-    border-radius: 19px;
-  }
-
-  #stage {
+  #playStageHost {
     padding: 6px;
     border-radius: 20px;
   }
 
-  #stage canvas {
-    border-radius: 15px;
-  }
-
-  #bar {
-    min-height: 60px;
-    gap: 7px;
-    padding: 9px;
-    border-radius: 17px;
-  }
-
-  #playBtn {
-    min-width: 70px;
+  #timeCard {
+    gap: 12px;
+    padding: 10px 16px;
   }
 
   #timeLabel {
-    min-width: 82px;
-    font-size: 10px;
+    min-width: 92px;
+    font-size: 12px;
   }
 
-  .control-heading {
-    align-items: flex-start;
-    flex-direction: column;
+  #nowPlaying {
+    padding: 10px 12px 10px 16px;
   }
 
-  .glass-nav {
-    width: 100%;
-    justify-content: center;
+  .playtop .hint {
+    display: none;
+  }
+
+  .setupActions {
+    flex-wrap: wrap;
   }
 }
 
 @media (max-width: 420px) {
-  #bar {
-    flex-wrap: wrap;
-  }
-
-  #seek {
-    order: 3;
-    flex-basis: 100%;
-  }
-
-  #timeLabel {
-    margin-left: auto;
-  }
-
-  label {
+  label[data-key] {
     gap: 8px;
   }
 
-  label select,
-  label input[type="range"],
-  label input[type="file"] {
+  label[data-key] select,
+  label[data-key] input[type="range"],
+  label[data-key] input[type="file"] {
     width: 55%;
   }
 
@@ -975,86 +2168,15 @@ button:active {
   }
 }
 
-*{box-sizing:border-box}body{margin:0;background:#171817;color:#efeee8;font:14px system-ui,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:20px 28px;border-bottom:1px solid #393a35}header strong{font-size:20px}header span,small,.hint{color:#a6a69c;font-size:12px}main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:24px;max-width:1600px;margin:auto}.stage{min-width:0;position:sticky;top:20px;align-self:start}#canvas{background:#0c0d0c;aspect-ratio:16/9}canvas{display:block;width:100%!important;height:auto!important}aside section{border-bottom:1px solid #42433d;padding:0 0 16px;margin-bottom:20px}h2{font-size:13px;letter-spacing:.12em;color:#cfdb9c;margin:0 0 14px}label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#c1c1b8;margin:9px 0}select,button,textarea,input{font:inherit;color:inherit}select,button,textarea,input[type=file]{background:#252622;border:1px solid #44453e;border-radius:5px;padding:8px}textarea{width:100%;resize:vertical}button{cursor:pointer}button:hover{background:#414338}input[type=range]{width:100%;accent-color:#d5e4a0}input[type=color]{width:100%;height:30px;background:none;border:0;padding:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.transport{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}.transport input{flex:1;min-width:80px}.transport output{font-variant-numeric:tabular-nums;font-size:12px}.controlname{display:flex;justify-content:space-between}.hint{line-height:1.5}@media(max-width:800px){main{grid-template-columns:1fr;padding:12px}.stage{position:static}header{padding:14px}}
-[hidden]{display:none!important}.stagehead{display:flex;justify-content:space-between;font-size:12px;color:#cfdb9c;margin:0 0 9px}.sectioncard{background:#20211e;border:1px solid #393a35;border-radius:8px;padding:14px;margin:14px 0}.tabs{display:flex;gap:5px;margin-bottom:18px;position:sticky;top:0;background:#171817;padding:5px 0;z-index:2}.tabs button{flex:1;font-weight:600}.tabs button.active{background:#d5e4a0;color:#242520;border-color:#d5e4a0}aside{min-width:0}.panel{padding:12px 14px!important;border:1px solid #393a35!important;border-radius:8px;background:#20211e}.panel h2{margin-bottom:14px}details{margin:13px 0}summary{cursor:pointer;color:#cfdb9c;font-size:13px; padding:7px 0}.asidefoot{font-size:11px;color:#a6a69c;line-height:1.6}#timeline{display:flex;gap:3px;overflow-x:auto;padding:3px 0}#timeline button{flex:1;min-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-align:left}#timeline button.active{background:#d5e4a0;color:#242520}#timeline button.inrange:not(.active){border-color:#a3b879}#rangeControls{display:flex;gap:8px;flex:1}#rangeControls label{min-width:0;flex:1}#rangeControls select{max-width:100%}.inline{margin:0;min-width:115px}#segment{flex:1;min-width:100px;max-width:100%}#applyAll{background:#d5e4a0;color:#252622}input[type=color]{border-radius:5px;cursor:pointer}label[data-key=fg],label[data-key=accent],label[data-key=bg1],label[data-key=bg2],label[data-key=bg3]{margin:8px 0}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #d5e4a0;outline-offset:2px}
-
-/* Studio layout overrides: existing music/search selectors remain valid. */
-:root{--text:#efeee8;--muted:#a6a69c;--accent:#d5e4a0;--accent-blue:#cfdb9c;--line:#44453e;--glass:#252622;--line-bright:#55574d;--shadow-glass:none;--blur:none;--mint:#d5e4a0}
-body{background:#171817;font-family:'IBM Plex Sans KR',system-ui,sans-serif}body::before,body::after{display:none}#app{display:block;max-width:1600px;padding:22px 28px}#brandHeader{border:0;padding:0 0 18px;margin:0 0 16px;border-bottom:1px solid #393a35}h1{font-family:system-ui,sans-serif;text-shadow:none;font-size:23px;color:#efeee8}.brand-subtitle{font-size:10px}.header-status{background:#252622}.brand-orb{background:#d5e4a0;color:#242520;box-shadow:none}.stage{position:sticky;top:16px;min-width:0}main{display:block;padding:0;margin:0;max-width:none}#workspace{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}#stage{padding:0;border-radius:7px;background:#111;box-shadow:none;border:1px solid #393a35;max-width:none}#stage::before{display:none}#stage canvas{border-radius:0;border:0;box-shadow:none}#bar{padding:8px 0;background:none;border:0;box-shadow:none;min-height:0;gap:8px;max-width:none}#playBtn,#savePng,.primary{background:#d5e4a0;color:#242520;border-color:#d5e4a0;box-shadow:none;font-weight:700}section{padding:14px;border-radius:8px;box-shadow:none;background:#20211e;border:1px solid #393a35;backdrop-filter:none;overflow:visible}section::before{display:none}section h3{color:#cfdb9c}section h3::before{display:none}#setupScreen{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1100px;margin:20px auto}#setupScreen .setupIntro,#setupScreen .setupActions{grid-column:1/-1}#setupScreen h2{font-size:22px;letter-spacing:0}#setupScreen section{min-width:0}label{align-items:stretch;justify-content:start;gap:5px;color:#c1c1b8;font-size:12px}label select,label input[type=range],label input[type=file]{width:100%}label.check{flex-direction:row;align-items:center}label input[type=color]{width:100%;height:28px;background:transparent;border:0}select,button,textarea,input[type=text],input[type=password],input[type=number]{color:#efeee8;background:#252622;border:1px solid #44453e;border-radius:5px;padding:8px;min-width:0}select option{background:#252622}input[type=text],input[type=password]{width:100%}.row input{min-width:0;flex:1}button:hover{background:#414338;box-shadow:none}#panel{display:block;position:static}#panel section{margin:0 0 12px;grid-column:auto}#panel section h3{margin-bottom:10px}#panel details{padding:8px 10px;background:#252622;border-color:#393a35}.tabs{position:static}#setupScreen #youtubePlayerWrap{max-width:420px;min-height:200px}#playerDock #youtubePlayerWrap{width:280px;max-width:100%;min-height:200px;margin:0;aspect-ratio:16/9}#playerDock{margin-top:10px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}#playerDock .hint{max-width:260px}#timeline{margin-bottom:6px}#scopeLabel{white-space:nowrap}#savePng{width:auto;margin:0;padding:8px}#themes button{border-radius:5px}#swatches button{height:26px;width:26px}#ytResults button,#results button{background:#252622}#setupScreen input[type=range]{accent-color:#d5e4a0}.setupActions{display:flex;gap:10px;justify-content:flex-end}.setupIntro p{color:#a6a69c}.quickbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.quickbar select{flex:1}.setupActions .primary{padding:12px 22px}#setupStatus{font-size:12px;color:#a6a69c}#editorScreen .stagehead{margin-bottom:10px}.panel label[data-key]{margin:10px 0}.controlname output{color:#d5e4a0}.hint{color:#a6a69c}.mode-row button.active{background:#d5e4a0;color:#242520}.mode-row{background:#252622}#setupScreen .setupIntro{padding:10px 0}.header-status{font-size:11px}#editorScreen[hidden],#setupScreen[hidden]{display:none!important}@media(max-width:850px){#workspace,#setupScreen{grid-template-columns:1fr}.stage{position:static}#app{padding:14px}#setupScreen .setupIntro,#setupScreen .setupActions{grid-column:auto}#bar{flex-wrap:wrap}#seek{min-width:90px}}
-
-#playerDock{padding:12px 0;max-width:100%;margin-bottom:12px}#playerDock #youtubePlayerWrap{flex:none;width:355px;min-height:200px}#panel .check{flex-direction:row;align-items:center;justify-content:start}#bar input[type=range]{width:auto}#workspace main input[type=text]{flex:1;min-width:150px;width:auto}.quickbar select{max-width:100%}
-/* =========================================================
-   PLAY SCREEN (완성본 재생 화면)
-   ========================================================= */
-
-.quickbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.quickbar .hint {
-  margin: 0 auto 0 4px;
-}
-
-#playScreen {
-  max-width: 1200px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.playtop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  background: #20211e;
-  border: 1px solid #393a35;
-  border-radius: 8px;
-}
-
-.playtop .hint {
-  margin: 0 auto 0 4px;
-}
-
-.playtop .grp {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-#playStageHost {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #111;
-  border: 1px solid #393a35;
-  border-radius: 8px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#playStageHost canvas {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: contain;
-  border-radius: 0;
-  border: 0;
-  box-shadow: none;
-}
-
-#playNote {
-  margin-top: 10px;
-}
-
-@media (max-width: 760px) {
-  .quickbar .hint,
-  .playtop .hint {
-    display: none;
+/* 움직임이 불편한 사용자를 위한 설정 존중 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

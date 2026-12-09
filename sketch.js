@@ -56,36 +56,36 @@ const FONTS = [
   { name: 'Gowun Batang', label: '고운바탕 (서정적인 명조)' }
 ];
 
-const DEFAULT_PALETTE = ['#7fc4ff', '#6b5bd6', '#ff9a3c', '#ff7fd6', '#141238'];
+const DEFAULT_PALETTE = ['#9EADB8', '#A99BAF', '#D6A0AA', '#F2EEE8', '#25252A'];
 
 // 추천 테마: 키 이름이 S(현재 설정)의 키와 같아서 Object.assign으로 그대로 적용돼요
 const THEMES = {
   hangang: {
     name: '한강 야경 발라드',
     desc: '도시 야경 + 파란 글로우, 가사가 천천히 들어와요.',
-    bg: 'night', font: 'Do Hyeon', color: '#7fc4ff', motion: 'none',
+    bg: 'night', font: 'Do Hyeon', color: '#9EADB8', motion: 'none',
     speed: 3, intensity: 35, size: 52, align: 'center', posX: 50,
     posY: 72, display: 'whole', showNext: false
   },
   disco: {
     name: 'Y2K 디스코',
     desc: '보랏빛 네온 + 핑크 가사, 박자에 맞춰 쿵쿵 커져요.',
-    bg: 'led', font: 'Black Han Sans', color: '#ff7fd6', motion: 'scale',
+    bg: 'led', font: 'Black Han Sans', color: '#D6A0AA', motion: 'scale',
     speed: 6, intensity: 55, size: 60, align: 'center', posX: 50,
     posY: 50, display: 'whole', showNext: false
   },
   tv: {
     name: '레트로 브라운관',
     desc: '옛날 노래방 TV 느낌. 아래에서 색이 차오르는 정석 스타일.',
-    bg: 'tv', font: 'Jua', color: '#4fa8ff', motion: 'none',
+    bg: 'tv', font: 'Jua', color: '#D6A0AA', motion: 'none',
     speed: 3, intensity: 20, size: 54, align: 'center', posX: 50,
     posY: 84, display: 'fill', showNext: true
   },
   punk: {
     name: '네온 펑크',
     desc: '어두운 단색 + 노랑 가사를 왼쪽 위에 크게, 강하게 흔들려요.',
-    bg: 'solid', bgColor: '#120d1e', font: 'Black Han Sans',
-    color: '#ffb35c', motion: 'shake', speed: 8, intensity: 70,
+    bg: 'solid', bgColor: '#1f1a24', font: 'Black Han Sans',
+    color: '#F2EEE8', motion: 'shake', speed: 8, intensity: 70,
     size: 64, align: 'left', posX: 8, posY: 18, display: 'whole',
     showNext: false
   }
@@ -94,13 +94,13 @@ const THEMES = {
 // ---------- 2. 현재 상태 ----------
 // 이 객체의 키 = index.html 입력창의 id. 입력을 바꾸면 자동으로 여기에 반영돼요.
 const S = {
-  bg: 'night', bgColor: '#1b1f4c', palette: null,
-  font: 'Do Hyeon', color: '#7fc4ff', size: 52, align: 'center',
+  bg: 'night', bgColor: '#2a2840', palette: null,
+  font: 'Do Hyeon', color: '#9EADB8', size: 52, align: 'center',
   posX: 50, posY: 70,
   display: 'whole', showNext: false,
   motion: 'none', speed: 3, intensity: 35,
   bassOn: false, bassAmt: 60,
-  viz: 'none', vizColor: '#7fc4ff', vizSens: 60,
+  viz: 'none', vizColor: '#9EADB8', vizSens: 60,
   lyricOffset: 0 // 가사 싱크 보정(초). + 이면 가사가 더 빨리 나와요
 };
 
@@ -230,12 +230,6 @@ function updateTime(dt) {
         }
       }
       ytLastT = t;
-    }
-    return;
-  }{
-    if (ytPlayer && ytReady && selectedVideoId && playing) {
-      t = ytPlayer.getCurrentTime() || 0;
-      ytDuration = ytPlayer.getDuration() || ytDuration;
     }
     return;
   }
@@ -554,9 +548,9 @@ function drawBackground(ctx) {
 
   if (S.bg === 'night') {
     g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#0b1236');
-    g.addColorStop(0.58, '#2a2f7a');
-    g.addColorStop(1, '#0c1030');
+    g.addColorStop(0, '#1d1c28');
+    g.addColorStop(0.58, '#40395a');
+    g.addColorStop(1, '#1a1923');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
@@ -566,16 +560,16 @@ function drawBackground(ctx) {
       const bw = 0.064 * W;
       const bh = h / 100 * ch;
       const bb = H - ch * 0.2;
-      ctx.fillStyle = '#0a0d2a';
+      ctx.fillStyle = '#131119';
       ctx.fillRect(bx, bb - bh, bw, bh);
-      ctx.strokeStyle = 'rgba(242,166,90,.18)';
+      ctx.strokeStyle = 'rgba(214,160,170,.16)';
       ctx.lineWidth = 1;
       ctx.strokeRect(bx + 0.5, bb - bh + 0.5, bw - 1, bh - 1);
     });
 
     g = ctx.createLinearGradient(0, H - ch * 0.22, 0, H); // 물
-    g.addColorStop(0, 'rgba(40,60,160,.85)');
-    g.addColorStop(1, '#070a24');
+    g.addColorStop(0, 'rgba(92,104,128,.85)');
+    g.addColorStop(1, '#14141c');
     ctx.fillStyle = g;
     ctx.fillRect(0, H - ch * 0.22, W, ch * 0.22);
 
@@ -585,17 +579,17 @@ function drawBackground(ctx) {
     ctx.translate(cx, cy);
     ctx.scale(rx / ry, 1); // 타원형 그라데이션
     g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
-    g.addColorStop(0, '#5b3fa8');
-    g.addColorStop(0.6, '#22195a');
-    g.addColorStop(1, '#0d0b2a');
+    g.addColorStop(0, '#7a5a82');
+    g.addColorStop(0.6, '#3a2a48');
+    g.addColorStop(1, '#1b1620');
     ctx.fillStyle = g;
     ctx.fillRect(-cx * ry / rx, -cy, W * ry / rx, H);
 
   } else if (S.bg === 'tv') {
     g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#8fb6d6');
-    g.addColorStop(0.55, '#cdb98f');
-    g.addColorStop(1, '#8a6440');
+    g.addColorStop(0, '#9fb0be');
+    g.addColorStop(0.55, '#c9b7ae');
+    g.addColorStop(1, '#43303b');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(0,0,0,.18)'; // 주사선

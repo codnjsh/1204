@@ -1,11 +1,332 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MiKARAoke — Asset Studio</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap"><link rel="stylesheet" href="style.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script></head>
-<body><div id="app"><header id="brandHeader"><div class="brand-lockup"><div class="brand-orb">♫</div><div><h1>MiKARAoke</h1><div class="brand-subtitle">YOUR MUSIC, YOUR LITTLE UNIVERSE</div></div></div><div class="header-status">ASSET STUDIO · 16:9</div></header><div id="playerDock" hidden><div id="youtubePlayerWrap"><div id="youtubePlayer"></div></div><p class="hint">YouTube 원본 플레이어 · 영상과 음악을 함께 재생합니다.</p></div>
-<div id="setupScreen"><div class="setupIntro"><h2>음악과 가사 불러오기</h2><p>곡을 선택하고 싱크 가사를 불러온 뒤, 나만의 리릭 비디오를 꾸며보세요.</p></div>
-<section id="music"><h3>01 / 음악</h3><div class="row mode-row"><button type="button" id="fileMode">파일 업로드</button><button type="button" id="youtubeMode" class="active">YouTube</button></div><div id="fileSection" hidden><input type="file" id="audioFile" accept=".mp3,.wav,audio/mpeg,audio/wav"><div id="audioName" class="hint">음원 파일(mp3 · wav)을 올려 주세요.</div></div><div id="youtubeSection"><label>API Key (현재 탭에서만 사용)<input id="ytKey" type="password" autocomplete="off" placeholder="검색 키 입력 또는 sketch.js에서 설정"></label><p id="keyHint" class="hint">GitHub에는 실제 키를 올리지 마세요.</p><div class="row"><input type="text" id="ytQuery" placeholder="곡명 또는 가수 검색"><button id="ytBtn">검색</button></div><details><summary>YouTube 영상 링크 직접 입력 (검색 키 불필요)</summary><div class="row"><input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..."><button id="ytDirect">불러오기</button></div></details><div id="youtubeStatus" class="hint" aria-live="polite">YouTube에서 노래를 검색해 주세요.</div><ul id="ytResults"></ul></div></section>
-<section id="lyrics"><h3>02 / 싱크 가사 · LRCLIB</h3><div class="row"><input type="text" id="q" placeholder="곡명 또는 가수명"><button id="searchBtn">검색</button></div><div id="msg" class="hint" aria-live="polite"></div><ul id="results"></ul><details><summary>LRC 직접 붙여넣기</summary><textarea id="lrcText" rows="5" placeholder="[00:12.30] 첫 번째 가사
-[00:16.80] 두 번째 가사"></textarea><button id="lrcApply">적용</button></details><label>가사 싱크 보정 (초)<input type="range" id="lyricOffset" min="-10" max="10" step="0.1" value="0"></label><div class="hint">가사가 늦게 나오면 +, 빨리 나오면 − 쪽으로 옮겨 주세요.</div></section>
-<div class="setupActions"><button id="sampleBtn">샘플로 테스트</button><button class="primary" id="enterEditor">편집 화면으로 →</button></div></div>
-<div id="editorScreen" hidden><div class="quickbar"><button id="backSetup">← 음악·가사 변경</button><span class="hint">실시간 미리보기 / 문장별 편집</span><button class="primary" id="goPlay">▶ 완성본 재생</button></div><div id="workspace"><main class="stage"><div class="stagehead"><span>LIVE PREVIEW</span><span id="segmentLabel"></span></div><div id="stage"></div><div id="bar"><button id="playBtn">재생</button><button id="stopBtn">정지</button><input type="range" id="seek" min="0" max="1000" value="0"><span id="timeLabel">00:00 / 00:24</span></div><div class="sectioncard"><div class="stagehead"><span>가사 타임라인</span><span id="scopeLabel"></span></div><div id="timeline"></div><div class="transport"><button id="prev">←</button><select id="segment" aria-label="현재 가사"></select><button id="next">→</button></div><div class="transport"><label class="inline">편집 범위<select id="scope"><option value="line">현재 문장</option><option value="range">여러 문장</option><option value="all">전체 문장</option></select></label><div id="rangeControls" hidden><label>시작<select id="rangeStart"></select></label><label>끝<select id="rangeEnd"></select></label></div><button id="applyAll" hidden>선택 범위에 적용</button><button id="reset">현재 문장 초기화</button></div><div id="scopeStatus" class="hint" aria-live="polite">현재 문장을 편집한 뒤 원하는 범위에 스타일을 복사합니다.</div></div><div class="transport"><input type="text" id="fileName" placeholder="파일 이름 (선택)"><button id="savePng">현재 장면 PNG 저장</button><button id="recordVideo">전체 영상 녹화·저장</button></div></main>
-<aside id="panel"><label>빠른 스타일 선택<select id="preset"><option value="">선택 후 자유롭게 수정</option><option value="clean">미니멀</option><option value="type">키네틱 타이포그래피</option><option value="dream">몽환적 잔상</option><option value="print">흑백 반복</option></select></label><nav class="tabs" aria-label="편집 메뉴"><button data-tab="type" class="active">폰트</button><button data-tab="motion">모션</button><button data-tab="bg">배경</button></nav><section class="panel" id="panel-type"><h2>01 / 폰트</h2><div id="typeControls"></div></section><section class="panel" id="panel-motion" hidden><h2>02 / 모션</h2><div id="motionControls"></div><p id="fillHint" class="hint" hidden>Karaoke Fill은 일반 가로 배치 + Solid + 자간 0에서 지원합니다. 실제 단어별 싱크가 아닌 문장 진행도 기반입니다.</p><p class="hint">YouTube 저음 반응·비주얼라이저는 실제 주파수가 아닌 가상 박자입니다.</p></section><section class="panel" id="panel-bg" hidden><h2>03 / 배경</h2><div id="bgControls"></div><div id="uploadArea" hidden><label>이미지 업로드 (선택)<input type="file" id="upload" accept="image/jpeg,image/png,image/webp"></label><div id="uploadMsg" class="hint">사용 권한이 있는 이미지 선택</div></div></section><details><summary>대표색 팔레트 · 기존 기능</summary><label>커버 이미지에서 색상 추출<input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp"></label><label>대표색 적용 대상<select id="paletteTarget"><option value="color">글자색</option><option value="accent">강조색</option><option value="bgColor">배경색 1</option><option value="bg2">배경색 2</option><option value="bg3">배경색 3</option></select></label><div id="swatches"></div><button id="applyPalette" hidden>팔레트 한 번에 적용</button><div id="coverMsg" class="hint">YouTube 썸네일 또는 커버 이미지에서 추출합니다.</div></details><details id="themeSection"><summary>기존 추천 테마</summary><div id="themes"></div><div id="themeDesc" class="hint"></div></details></aside></div></div>
-<div id="playScreen" hidden><div class="playtop"><button id="backStudio">← 스튜디오로</button><span class="hint">완성본 재생 · 문장마다 편집한 스타일이 적용됩니다</span><div class="grp"><button id="replayBtn">처음부터</button><button id="fsBtn">전체화면</button></div></div><div id="playStageHost"></div><p id="playNote" class="hint" hidden>YouTube 원본 플레이어는 정책상 화면에 계속 표시됩니다.</p></div></div>
-<script src="assets.js"></script><script src="studio.js"></script><script src="sketch.js"></script><script src="canvas-fallback.js"></script><script async src="https://www.youtube.com/iframe_api"></script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiKARAoke — Asset Studio</title>
+
+  <!--
+    [디자인 수정] 폰트 링크
+    · IBM Plex Sans KR  : 팀원 코드(sketch.js FONTS 목록 · studio.js 굵기 옵션)가 '영상 속 글씨체'로 쓰고 있어서 그대로 유지
+    · Noto Sans KR      : 새로 추가한 '인터페이스(버튼·패널) 전용' 폰트 (style.css의 body에서만 사용)
+  -->
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- =====================================================
+       BRAND HEADER : 로고(왼쪽) + 화면 전환 메뉴(오른쪽)
+       ※ 모드 버튼은 ui.js가 기존 버튼(편집 화면으로 / 스튜디오로 / 음악·가사 변경)을
+         대신 눌러 주는 '리모컨'이에요. 기능은 팀원 코드 그대로 동작해요.
+       ===================================================== -->
+  <header id="brandHeader">
+    <div class="brand-lockup">
+      <div>
+        <h1><img class="brand-logo" src="assets/logo.png" alt="MiKARAoke"></h1>
+        <div class="brand-subtitle">YOUR MUSIC, YOUR LITTLE UNIVERSE</div>
+      </div>
+    </div>
+
+    <nav id="modeNav" aria-label="작업 단계">
+      <button type="button" class="mode-btn" data-mode="music">음악 선택</button>
+      <button type="button" class="mode-btn" data-mode="studio">스튜디오</button>
+      <button type="button" class="mode-btn" data-mode="export">내보내기</button>
+    </nav>
+  </header>
+
+  <!-- YouTube 원본 플레이어 (정책상 화면에 보여야 해서 위치만 CSS로 옮겨요) -->
+  <div id="playerDock" hidden>
+    <div id="youtubePlayerWrap"><div id="youtubePlayer"></div></div>
+    <p class="hint">YouTube 원본 플레이어 · 영상과 음악을 함께 재생합니다.</p>
+  </div>
+
+  <!-- =====================================================
+       1) SETUP SCREEN : 음악 · 가사 불러오기
+       ===================================================== -->
+  <div id="setupScreen">
+    <div class="setupIntro">
+      <h2>음악과 가사 불러오기</h2>
+      <p>곡을 선택하고 싱크 가사를 불러온 뒤, 나만의 리릭 비디오를 꾸며보세요.</p>
+    </div>
+
+    <div class="idx-wrap">
+      <div class="idx-tabs" id="setupTabs" role="tablist" aria-label="음악 · 가사">
+        <button type="button" class="tab" data-setup="music">음악</button>
+        <button type="button" class="tab" data-setup="lyrics">가사</button>
+      </div>
+
+      <div class="glass-frame" id="setupFrame">
+        <div class="frame-body">
+
+          <section id="music">
+            <h3>01 / 음악</h3>
+            <div class="row mode-row">
+              <button type="button" id="fileMode">파일 업로드</button>
+              <button type="button" id="youtubeMode" class="active">YouTube</button>
+            </div>
+            <div id="fileSection" hidden>
+              <input type="file" id="audioFile" accept=".mp3,.wav,audio/mpeg,audio/wav">
+              <div id="audioName" class="hint">음원 파일(mp3 · wav)을 올려 주세요.</div>
+            </div>
+            <div id="youtubeSection">
+              <label>API Key (현재 탭에서만 사용)
+                <input id="ytKey" type="password" autocomplete="off" placeholder="검색 키 입력 또는 sketch.js에서 설정">
+              </label>
+              <p id="keyHint" class="hint">GitHub에는 실제 키를 올리지 마세요.</p>
+              <div class="row">
+                <input type="text" id="ytQuery" placeholder="곡명 또는 가수 검색">
+                <button id="ytBtn">검색</button>
+              </div>
+              <details>
+                <summary>YouTube 영상 링크 직접 입력 (검색 키 불필요)</summary>
+                <div class="row">
+                  <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=...">
+                  <button id="ytDirect">불러오기</button>
+                </div>
+              </details>
+              <div id="youtubeStatus" class="hint" aria-live="polite">YouTube에서 노래를 검색해 주세요.</div>
+              <ul id="ytResults"></ul>
+            </div>
+          </section>
+
+          <section id="lyrics">
+            <h3>02 / 싱크 가사 · LRCLIB</h3>
+            <div class="row">
+              <input type="text" id="q" placeholder="곡명 또는 가수명">
+              <button id="searchBtn">검색</button>
+            </div>
+            <div id="msg" class="hint" aria-live="polite"></div>
+            <ul id="results"></ul>
+            <details>
+              <summary>LRC 직접 붙여넣기</summary>
+              <textarea id="lrcText" rows="5" placeholder="[00:12.30] 첫 번째 가사
+[00:16.80] 두 번째 가사"></textarea>
+              <button id="lrcApply">적용</button>
+            </details>
+            <label>가사 싱크 보정 (초)
+              <input type="range" id="lyricOffset" min="-10" max="10" step="0.1" value="0">
+            </label>
+            <div class="hint">가사가 늦게 나오면 +, 빨리 나오면 − 쪽으로 옮겨 주세요.</div>
+          </section>
+
+        </div>
+
+        <div class="setupActions">
+          <button id="sampleBtn">샘플로 테스트</button>
+          <button class="primary" id="enterEditor">편집 화면으로 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       2) EDITOR SCREEN : 스튜디오 (왼쪽 컨트롤 · 오른쪽 프리뷰)
+       ===================================================== -->
+  <div id="editorScreen" hidden>
+
+    <!-- 예전 '← 음악·가사 변경' 버튼: 위쪽 '음악 선택' 메뉴가 대신 눌러 줘서 화면에선 숨겨요 (id는 그대로) -->
+    <div class="quickbar">
+      <button type="button" id="backSetup" tabindex="-1">← 음악·가사 변경</button>
+    </div>
+
+    <div id="workspace">
+
+      <!-- LEFT : 인덱스 탭 + 스크롤 유리 패널 -->
+      <div id="sidebar">
+        <nav class="tabs idx-tabs" aria-label="편집 메뉴">
+          <button data-tab="type" class="active">폰트</button>
+          <button data-tab="motion">모션</button>
+          <button data-tab="bg">배경</button>
+          <button data-tab="theme">테마</button>
+          <!-- 내보내기 탭: 스튜디오 모드에서는 CSS로 숨기고, 위쪽 '내보내기' 메뉴를 누르면 이 탭 하나만 보여요 -->
+          <button data-tab="export" class="tab-export">내보내기</button>
+        </nav>
+
+        <div class="glass-frame" id="panelFrame">
+          <aside id="panel">
+
+            <section class="panel" id="panel-type">
+              <h2>폰트</h2>
+              <div id="typeControls"></div>
+            </section>
+
+            <section class="panel" id="panel-motion" hidden>
+              <h2>모션</h2>
+              <div id="motionControls"></div>
+              <p id="fillHint" class="hint" hidden>Karaoke Fill은 일반 가로 배치 + Solid + 자간 0에서 지원합니다. 실제 단어별 싱크가 아닌 문장 진행도 기반입니다.</p>
+              <p class="hint">YouTube 저음 반응·비주얼라이저는 실제 주파수가 아닌 가상 박자입니다.</p>
+            </section>
+
+            <section class="panel" id="panel-bg" hidden>
+              <h2>배경</h2>
+              <div id="bgControls"></div>
+              <div id="uploadArea" hidden>
+                <label>이미지 업로드 (선택)
+                  <input type="file" id="upload" accept="image/jpeg,image/png,image/webp">
+                </label>
+                <div id="uploadMsg" class="hint">사용 권한이 있는 이미지 선택</div>
+              </div>
+            </section>
+
+            <!-- 빠른 스타일 · 추천 테마 · 대표색 팔레트를 '테마' 탭 한 곳에 모았어요 -->
+            <section class="panel" id="panel-theme" hidden>
+              <h2>테마</h2>
+
+              <label>빠른 스타일 선택
+                <select id="preset">
+                  <option value="">선택 후 자유롭게 수정</option>
+                  <option value="clean">미니멀</option>
+                  <option value="type">키네틱 타이포그래피</option>
+                  <option value="dream">몽환적 잔상</option>
+                  <option value="print">흑백 반복</option>
+                </select>
+              </label>
+
+              <details id="themeSection" open>
+                <summary>기존 추천 테마</summary>
+                <div id="themes"></div>
+                <div id="themeDesc" class="hint"></div>
+              </details>
+
+              <details>
+                <summary>대표색 팔레트 · 기존 기능</summary>
+                <label>커버 이미지에서 색상 추출
+                  <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp">
+                </label>
+                <label>대표색 적용 대상
+                  <select id="paletteTarget">
+                    <option value="color">글자색</option>
+                    <option value="accent">강조색</option>
+                    <option value="bgColor">배경색 1</option>
+                    <option value="bg2">배경색 2</option>
+                    <option value="bg3">배경색 3</option>
+                  </select>
+                </label>
+                <div id="swatches"></div>
+                <button id="applyPalette" hidden>팔레트 한 번에 적용</button>
+                <div id="coverMsg" class="hint">YouTube 썸네일 또는 커버 이미지에서 추출합니다.</div>
+              </details>
+            </section>
+
+            <!-- 저장 관련 컨트롤(파일 이름 · PNG · 영상)을 '내보내기' 탭으로 옮겼어요 -->
+            <section class="panel" id="panel-export" hidden>
+              <h2>내보내기</h2>
+              <label>파일 이름 (선택)
+                <input type="text" id="fileName" placeholder="my_lyric_video">
+              </label>
+              <div class="export-actions">
+                <button id="savePng">현재 장면 PNG 저장</button>
+                <button id="recordVideo">전체 영상 녹화·저장</button>
+              </div>
+              <p class="hint">영상은 처음부터 재생하면서 녹화돼요. 녹화 중에 버튼을 한 번 더 누르면 저장됩니다.</p>
+            </section>
+
+          </aside>
+        </div>
+      </div>
+
+      <!-- RIGHT : 프리뷰 + 가사 타임라인 -->
+      <main class="stage">
+        <div class="stagehead">
+          <span class="stage-title">LIVE PREVIEW</span>
+          <span id="segmentLabel"></span>
+          <button class="primary" id="goPlay" type="button">▶ 완성본 재생</button>
+        </div>
+
+        <div id="stage"></div>
+
+        <div class="sectioncard">
+          <div class="stagehead">
+            <span>가사 타임라인</span>
+            <span id="scopeLabel"></span>
+          </div>
+          <!-- 예전 타임스탬프 버튼 줄: studio.js가 여기에 버튼을 만들어 두므로 요소는 그대로 두고 화면에서만 숨겨요.
+               각 타임스탬프의 기능은 아래 진행 바의 '구분선'(ui.js가 만듦)이 이어받아요 -->
+          <div id="timeline"></div>
+          <div class="transport">
+            <button id="prev" aria-label="이전 문장">←</button>
+            <select id="segment" aria-label="현재 가사"></select>
+            <button id="next" aria-label="다음 문장">→</button>
+          </div>
+          <div class="transport">
+            <label class="inline">편집 범위
+              <select id="scope">
+                <option value="line">현재 문장</option>
+                <option value="range">여러 문장</option>
+                <option value="all">전체 문장</option>
+              </select>
+            </label>
+            <div id="rangeControls" hidden>
+              <label>시작<span class="sel-short"><select id="rangeStart"></select><span class="sel-text" aria-hidden="true"></span></span></label>
+              <label>끝<span class="sel-short"><select id="rangeEnd"></select><span class="sel-text" aria-hidden="true"></span></span></label>
+            </div>
+            <button id="applyAll" hidden>선택 범위에 적용</button>
+            <button id="reset">현재 문장 초기화</button>
+          </div>
+          <div id="scopeStatus" class="hint" aria-live="polite">현재 문장을 편집한 뒤 원하는 범위에 스타일을 복사합니다.</div>
+        </div>
+      </main>
+
+      <!-- BOTTOM : 지금 재생 카드(왼쪽) + 시간/탐색 바(오른쪽)
+           #bar 자체는 레이아웃 상자 없이(display:contents) 두 카드를 감싸기만 해요.
+           (flow.js가 #bar 안에 재생 버튼이 있다고 가정하기 때문에 id와 포함 관계는 그대로 둬요) -->
+      <div id="bar">
+        <div id="nowPlaying">
+          <span class="np-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="np-text">
+            <div id="npTitle">샘플 곡</div>
+            <div id="npSub">MiKARAoke 데모</div>
+          </div>
+          <div class="np-controls">
+            <button id="playBtn">재생</button>
+            <button id="stopBtn">정지</button>
+          </div>
+        </div>
+
+        <div id="timeCard">
+          <span id="timeLabel">00:00 / 00:24</span>
+          <div id="seekWrap">
+            <input type="range" id="seek" min="0" max="1000" value="0">
+            <!-- 가사 구간 구분선(ui.js가 채워요): 누르면 그 구간으로 이동 + 그 구간만 편집 -->
+            <div id="segMarks" aria-label="가사 구간"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================
+       3) PLAY SCREEN : 완성본 재생
+       ===================================================== -->
+  <div id="playScreen" hidden>
+    <div class="playtop">
+      <button id="backStudio">← 스튜디오로</button>
+      <span class="hint">완성본 재생 · 문장마다 편집한 스타일이 적용됩니다</span>
+      <div class="grp">
+        <button id="replayBtn">처음부터</button>
+        <button id="fsBtn">전체화면</button>
+      </div>
+    </div>
+    <div id="playStageHost"></div>
+    <p id="playNote" class="hint" hidden>YouTube 원본 플레이어는 정책상 화면에 계속 표시됩니다.</p>
+  </div>
+
+</div>
+
+<script src="assets.js"></script>
+<script src="studio.js"></script>
+<script src="sketch.js"></script>
+<script src="canvas-fallback.js"></script>
+<script async src="https://www.youtube.com/iframe_api"></script>
+<!-- UX/UI 전용 스크립트: 화면을 '읽기만' 하고 팀원 코드는 건드리지 않아요 -->
+<script src="ui.js"></script>
+</body>
+</html>
