@@ -15,11 +15,43 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Bagel+Fat+One&display=swap">
 
   <link rel="stylesheet" href="style.css">
+  <!-- [시작 화면] 시작 화면 · 가운데 로고 스타일은 style.css와 따로 intro.css에 모아뒀어요 -->
+  <link rel="stylesheet" href="intro.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 </head>
 
-<body>
+<body class="intro-pending intro-running">
+
+<!-- =====================================================
+     [시작 화면] 네온 글자 조각이 하나씩 켜지고 → 로고가 완성되고 → 슬로건이 나타나고
+     → 위쪽 가운데로 줄어들며 '음악 선택'이 떠오르는 인트로 (움직임은 intro.js, 모양은 intro.css)
+     · 글자 조각 9장은 같은 크기의 투명 PNG를 겹쳐 쌓은 거예요 (assets/intro/)
+     · --ox / --oy : 조각이 톡 튀어나올 때 커지는 중심점(그 글자의 가운데, %)
+     · 슬로건 글귀는 아래 .intro-slogan 과 #heroBrand 안 .hero-slogan 두 군데를 같이 바꿔 주세요
+     ===================================================== -->
+<div id="intro" aria-hidden="true">
+  <div class="intro-haze"></div>
+  <div class="intro-stage">
+    <div class="intro-logo">
+      <img class="intro-piece" src="assets/intro/m.png"   alt="" style="--ox:8.3%;--oy:64%">
+      <img class="intro-piece" src="assets/intro/mic.png" alt="" style="--ox:21.5%;--oy:50%">
+      <img class="intro-piece" src="assets/intro/k.png"   alt="" style="--ox:30.9%;--oy:64.6%">
+      <img class="intro-piece" src="assets/intro/a1.png"  alt="" style="--ox:41.4%;--oy:63.5%">
+      <img class="intro-piece" src="assets/intro/r.png"   alt="" style="--ox:52.2%;--oy:63.8%">
+      <img class="intro-piece" src="assets/intro/a2.png"  alt="" style="--ox:63%;--oy:63.5%">
+      <img class="intro-piece" src="assets/intro/o.png"   alt="" style="--ox:73.7%;--oy:72.9%">
+      <img class="intro-piece" src="assets/intro/k2.png"  alt="" style="--ox:83.4%;--oy:68.1%">
+      <img class="intro-piece" src="assets/intro/e.png"   alt="" style="--ox:93.9%;--oy:73%">
+      <img class="intro-full" src="assets/intro/logo-full.png" alt="">
+    </div>
+    <p class="slogan intro-slogan">
+      <span class="en">Your music, your little universe.</span>
+      <span class="ko">나만의 음악 세계</span>
+    </p>
+  </div>
+</div>
+
 <div id="app">
 
   <!-- =====================================================
@@ -52,6 +84,15 @@
        1) SETUP SCREEN : 음악 · 가사 불러오기
        ===================================================== -->
   <div id="setupScreen">
+    <!-- [시작 화면] 시작 화면의 로고 + 슬로건이 줄어들어 도착하는 자리 (음악 선택에서는 늘 여기 있어요) -->
+    <div class="hero-brand" id="heroBrand">
+      <img class="hero-logo" src="assets/intro/logo-full.png" alt="MiKARAoke">
+      <p class="slogan hero-slogan">
+        <span class="en">Your music, your little universe.</span>
+        <span class="ko">나만의 음악 세계</span>
+      </p>
+    </div>
+
     <div class="setupIntro">
       <h2>음악과 가사 불러오기</h2>
       <p>곡을 선택하고 싱크 가사를 불러온 뒤, 나만의 리릭 비디오를 꾸며보세요.</p>
@@ -365,5 +406,7 @@
 <script async src="https://www.youtube.com/iframe_api"></script>
 <!-- UX/UI 전용 스크립트: 화면을 '읽기만' 하고 팀원 코드는 건드리지 않아요 -->
 <script src="ui.js"></script>
+<!-- [시작 화면] 인트로 모션 (ui.js 다음에 불러와요) -->
+<script src="intro.js"></script>
 </body>
 </html>
