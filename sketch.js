@@ -1564,7 +1564,9 @@ function setRecordButtons(state) { // 'idle' | 'starting' | 'recording'
 
 function chooseRecordingMimeType() {
   if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
-  return ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  // MP4(H.264 + AAC)를 먼저: 아이폰·카카오톡 등 어디서나 재생돼요. 안 되는 브라우저(예: Firefox)는 WebM으로 저장해요.
+  return ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+          'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
     .find(type => MediaRecorder.isTypeSupported(type)) || '';
 }
 
@@ -1694,7 +1696,7 @@ async function startExport() {
     const tracks = [...canvasStream.getVideoTracks()];
     if (audioTrack) tracks.push(audioTrack);
     const mimeType = chooseRecordingMimeType();
-    if (!mimeType) throw new Error('이 브라우저에서 쓸 수 있는 WebM 형식이 없어요.');
+    if (!mimeType) throw new Error('이 브라우저에서 쓸 수 있는 영상 저장 형식(MP4/WebM)이 없어요.');
 
     const chunks = [];
     const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType, videoBitsPerSecond: 6000000, audioBitsPerSecond: 192000 });
@@ -1756,11 +1758,11 @@ function finishExport() {
 
   const blob = new Blob(r.chunks, { type: r.mimeType });
   if (!blob.size) { setExportStatus('녹화된 내용이 없어요. 다시 시도해 주세요.'); return; }
-  const base = (($('fileName')?.value || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\.webm$/i, '').trim() || 'mikaraoke');
+  const base = (($('fileName')?.value || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\.(webm|mp4)$/i, '').trim() || 'mikaraoke');
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = base + r.range.suffix + '.webm';
+  a.download = base + r.range.suffix + (r.mimeType.startsWith('video/mp4') ? '.mp4' : '.webm');
   document.body.appendChild(a);
   a.click();
   a.remove();
