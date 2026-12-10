@@ -1,0 +1,79 @@
+MiKARAoke 프리셋 테마 최종 보고서
+
+테마별 Asset 조합
+1. 펀치라인 (힙합/랩)
+
+랩 가사를 어절별로 세로로 쌓고, 가운데 단어를 펀치라인처럼 크게 키우는 포스터입니다.
+Asset	설정
+Font	Gasoek One 400 · 크기 120 · #f3f1ea · Solid
+Motion	등장 Compression 1.1초 → 퇴장 Fade 0.7초 · 지속 Shake(강도 10%) · 실험적 Word Focus(간격 4)
+Background	Gradient · #0a0a0a → #151313 → #4c130d
+2. 테크노 클럽 (일렉트로닉/테크노)
+
+어두운 간섭무늬 위 애시드 라임 글씨가 가끔 글리치로 튀는 레이브 플라이어입니다.
+Asset	설정
+Font	느좋체 700 · 크기 104 · #d8ff3c · RGB Split(강조색 #00c8ff, 강도 1)
+Motion	등장 Unfold 0.9초 → 퇴장 Unfold 0.7초 · 지속 Flicker(강도 12%) · 실험적 Slice(분할 12)
+Background	Wave/Moiré · #070707 / #2d4a06 / #103236 · 속도 1.0
+3. 감성 로파이 (인디/로파이)
+
+빛바랜 필름 톤의 넓은 여백, 좌하단에 작은 픽셀 글씨가 타자처럼 찍힙니다.
+Asset	설정
+Font	둥근모꼴 400 · 크기 38 · #2d2a24 · Solid · 왼쪽 정렬 · 위치 가로 10% / 세로 84%
+Motion	등장 Typewriter 2.0초 → 퇴장 Fade 0.8초 · 지속 Flicker(강도 10%)
+Background	Airbrush · #e8e0cf / #eaa266 / #a9b8a2 · 속도 0.5
+4. 떼창 (록/페스티벌)
+
+같은 가사가 외곽선으로 계속 위로 흘러가고, 한 줄만 꽉 찬 글씨로 지나가는 공연장 떼창 화면입니다.
+Asset	설정
+Font	페이퍼로지 700 · 크기 92 · #f2f0ea · Solid
+Motion	등장 Fade 1.0초 → 퇴장 Fade 0.8초 · 실험적 Scroll(반복 7, 간격 4, 속도 0.9)
+Background	Halftone Wave · #121212 / #262626 · 속도 0.6
+5. 노래방 (노래방/애창곡)
+
+그 시절 노래방 화면처럼 하단 가사가 박자에 맞춰 분홍색으로 채워지고, 아래에 다음 소절이 보입니다.
+Asset	설정
+Font	검은고딕 400 · 크기 64 · 채움색 #ff4fa3 · Solid · 위치 세로 70%
+Motion	등장 Fade 0.5초 → 퇴장 Fade 0.4초 · 가사 표시 Karaoke Fill · 다음 가사 미리보기 켬
+Background	Gradient · #061a6e → #1238b8 → #3a1a8c
+6. 레드 크리스마스 (크리스마스/캐럴)
+
+벨벳 같은 크리스마스 레드 위로 함박눈이 내리고, 크림빛 명조가 따뜻하게 빛납니다.
+Asset	설정
+Font	고운바탕 700 · 크기 86 · #fff4e2 · Glow(강조색 #ffd7a0, 강도 3)
+Motion	등장 Slide Up 1.5초 → 퇴장 Blur 1.1초 · 지속 Float(강도 10%)
+Background	Airbrush · #6b0a16 / #b3142b / #8c0d1f · 속도 0.35
+확장	눈 효과 · snow: true, snowAmount: 45 (기존 Asset에 없는 신규 기능)
+눈 효과 (신규 기능) — 기존 배경 Asset에는 눈이 없어 이 테마에만 따로 추가했습니다. assets.js는 수정하지 않았습니다.
+•      동작: 흰 눈송이 약 100개를 그립니다. 눈송이마다 깊이 값이 있어, 가까운 눈일수록 크고 빠르게 떨어지며 좌우로 더 흔들립니다. 화면 아래로 나가면 위에서 다시 내려옵니다.
+•      그리는 순서: 배경 직후, 가사 이전. 눈이 글씨를 가리지 않습니다.
+•      설정 키: snow(true/false), snowAmount(0~100, 눈의 양). 둘 다 새로 추가한 키입니다.
+•      통합 방법: JSON extensions.snow의 drawSnow() 함수(약 15줄)를 넣고, Studio.render()에서 drawBackground() 다음에 if (style.snow) drawSnow(ctx, 곡 전체 시간, style.snowAmount)를 호출합니다. 가사 구간 시간을 넘기면 가사가 바뀔 때마다 눈이 처음 위치로 돌아갑니다.
+7. 이별 발라드 (발라드/이별)
+
+빗물 흐르는 유리창 너머 번진 가로등 불빛, 좌하단에 작은 명조가 흐릿하게 맺힙니다.
+Asset	설정
+Font	나눔명조 400 · 크기 48 · #eef1f4 · Solid · 왼쪽 정렬 · 위치 가로 10% / 세로 78%
+Motion	등장 Blur 1.8초 → 퇴장 Blur 1.2초
+Background	Ribbed Light · #1b232d / #b9803d / #56687c · 속도 0.3
+8. 썸머 풀 (여름/댄스 팝)
+
+수영장 바닥 물결 위로 통통한 흰 글씨가 튜브처럼 한 글자씩 둥실거립니다.
+Asset	설정
+Font	Bagel Fat One 400 · 크기 120 · #ffffff · Solid
+Motion	등장 Pop 1.0초 → 퇴장 Blur 0.9초 · 실험적 Character Wave(강도 16%, 간격 0)
+Background	Wave/Moiré · #1aa7c9 / #7fe0ee / #c9f6fb · 속도 0.6
+9. 콘서트 LED (K-팝/아이돌)
+
+마젠타 도트 전광판 위 거대한 가사가 킥 드럼에 맞춰 쿵쿵 튀는 공연장 화면입니다.
+Asset	설정
+Font	G마켓 산스 700 · 크기 130 · #ffffff · Solid
+Motion	등장 Compression 0.9초 → 퇴장 Fade 0.7초 · 저음 반응 켬(강도 70%)
+Background	Halftone Wave · #0a0610 / #d8128a · 속도 1.2
+통합 가이드
+프리셋 적용은 Object.assign(S, base, preset.settings) 한 줄이면 되지만, 폰트 등록과 굵기 제한 수정을 먼저 해야 디자인대로 나옵니다.
+1.     폰트 등록: JSON의 fonts 항목을 index.html의 @font-face와 sketch.js의 FONTS 배열에 추가합니다. 검은고딕·고운바탕은 기존 연결 서체이고, 나머지 7종(Gasoek One, 느좋체, 둥근모꼴, 페이퍼로지, 나눔명조, Bagel Fat One, G마켓 산스)이 신규입니다.
+2.     굵기 제한 수정: studio.js의 weightOptions()는 IBM Plex Sans KR·고운바탕 외의 서체를 400으로 강제합니다. 700을 쓰는 페이퍼로지·느좋체·G마켓 산스를 추가하지 않으면 normalize()가 굵기를 400으로 바꿉니다.
+3.     프리셋 적용: Object.assign(S, base, preset.settings); Studio.normalize(); syncUI(); 기존 applyTheme()은 실험적 모션·텍스트 효과를 초기화하므로 쓰면 안 됩니다.
+4.     배경 시간(권장): 미리보기는 drawBackground()에 곡 전체 시간을 넘깁니다. 현재 Studio.render()는 가사 구간 시간을 넘겨서, 가사가 바뀔 때마다 배경 움직임이 처음으로 돌아갑니다.
+노래방의 Karaoke Fill은 normalize()의 조건(실험적 모션 없음, Solid, 가로쓰기, 자간 0, 가운데 정렬)을 모두 만족해 추가 작업이 필요 없습니다.

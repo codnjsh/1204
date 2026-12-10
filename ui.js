@@ -651,8 +651,7 @@
     // 가사가 새로 만들어지면 다시 그리고, 선택/범위 표시가 바뀌면 색만 갱신
     new MutationObserver(function (records) {
       var rebuilt = records.some(function (r) { return r.type === 'childList'; });
-      if (rebuilt) { scheduleMarks(); customLines.clear(); } else syncMarkStates();
-      scheduleFontCheck();
+      if (rebuilt) { scheduleMarks(); customLines.clear(); scheduleFontCheck(); } else syncMarkStates();
     }).observe(timelineBox, { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
 
     // 곡 길이가 바뀌면(YouTube/오디오 길이가 뒤늦게 확정) 위치 다시 계산
@@ -711,55 +710,17 @@
     syncAdvanced();
   }
 
-  /* ---------- 4-f. 글씨체 글자 조각 미리 받기 (일부 글자만 기본 글씨로 보이던 문제) ----------
-     Google 웹폰트(한글)는 글자 묶음(unicode-range) 수십~백여 개로 쪼개져 있어서, 실제로 쓰는 글자가 든 묶음만 내려받아요.
-     그런데 기존 미리 받기(studio.js)는 글자를 지정하지 않아서(띄어쓰기 기준) 영문 묶음만 받아 둬요.
-     → 가사에 나오는 글자 중 아직 못 받은 묶음의 글자(예: 게 · 멋 · 인)는 기본 글씨로 대신 그려졌어요.
-     여기서 '지금 가사에 쓰이는 글자 전부'를 지정해서 현재 글씨체의 필요한 묶음을 미리 받아 둬요. */
-
-  var fontSeen = {};
+  /* ---------- 4-f. 현재 캔버스 글꼴의 가사 글리프를 비동기로 준비 ---------- */
   var fontTimer = 0;
 
   function ensureLyricFont() {
-    if (!document.fonts || !document.fonts.load) return;
-    var fam, wt, chars = '';
-    try {
-      fam = S.font;
-      wt = S.weight || 400;
-      var seen = {};
-      (lyrics || []).forEach(function (l) {
-        (l.text || '').split('').forEach(function (ch) {
-          if (/\s/.test(ch) || seen[ch]) return;
-          seen[ch] = 1;
-          chars += ch;
-        });
-      });
-    } catch (err) { return; }
-    if (!fam || !chars) return;
-
-    var key = wt + '|' + fam + '|' + chars;
-    var tries = fontSeen[key] || 0;
-    if (tries === -1 || tries > 2) return;       // 이미 받았거나, 세 번 실패하면 그만
-    fontSeen[key] = tries + 1;
-
-    document.fonts.load(wt + ' 24px "' + fam + '"', chars).then(function () {
-      fontSeen[key] = -1;
-    }).catch(function () {
-      setTimeout(ensureLyricFont, 2500);          // 네트워크가 잠깐 불안정했다면 한 번 더
-    });
+    if (typeof Studio !== 'undefined' && Studio.loadFontFaces) Studio.loadFontFaces(S.font, S.weight);
   }
 
   function scheduleFontCheck() {
     clearTimeout(fontTimer);
     fontTimer = setTimeout(ensureLyricFont, 0);   // 팀원 코드가 설정 값(S)을 먼저 갱신한 다음에 읽어요
   }
-
-  ['input', 'change'].forEach(function (type) {
-    document.addEventListener(type, function (e) {
-      if (e.target && e.target.closest && e.target.closest('#editorScreen')) scheduleFontCheck();
-    }, true);
-  });
-  setTimeout(ensureLyricFont, 600);
 
   /* ---------- 4-e. 추천 테마 (빠른 스타일 + 기존 추천 테마 통합) ----------
      목록 항목 = 썸네일(디자인용 그림, 곡과 상관없는 고정 글귀) + 이름.
@@ -769,6 +730,17 @@
      그다음 '편집 범위'가 '여러 문장'이 아니면 기존 '선택 범위에 적용'(#applyAll)을 '전체 문장'으로 대신 눌러서 곡 전체에 적용해요. */
 
   var themeList = $('themeList');
+  var PRESET_PREVIEWS = {
+    punchline: 'punchline.png',
+    techno: 'techno.png',
+    lofi: 'lofi.png',
+    singalong: 'singalong.png',
+    karaoke: 'karaoke.png',
+    red_christmas: 'red_christmas.png',
+    breakup_ballad: 'breakup_ballad.png',
+    summer_pool: 'summer_pool.png',
+    concert_led: 'concert_led.png'
+  };
   var THUMB_WORDS = {
     clean: '조용한 밤', type: '달려가', dream: '꿈속을 걸어', print: '다시 한 번',
     hangang: '한강 위로', disco: '밤새 춤춰', tv: '함께 불러요', punk: '소리쳐'
@@ -776,6 +748,13 @@
 
   function themeEntries() {
     var list = [];
+    try {
+      if (typeof Studio !== 'undefined' && Studio.listPresets) {
+        Studio.listPresets().forEach(function (p) {
+          list.push({ kind: 'asset-preset', key: p.key, name: p.name });
+        });
+      }
+    } catch (err) { /* preset registry unavailable: retain existing entries */ }
     var preset = $('preset');
     if (preset) {
       Array.prototype.forEach.call(preset.options, function (o) {
@@ -808,11 +787,29 @@
       var th = document.createElement('span');
       th.className = 'th th-' + (THUMB_WORDS[en.key] ? en.key : 'generic');
       th.setAttribute('aria-hidden', 'true');
-      var word = THUMB_WORDS[en.key] || 'Aa 가나다';
-      var b = document.createElement('b');
-      b.textContent = word;
-      b.setAttribute('data-t', word);
-      th.appendChild(b);
+      var previewFile = en.kind === 'asset-preset' && PRESET_PREVIEWS[en.key];
+      if (previewFile) {
+        var img = document.createElement('img');
+        img.src = 'assets/theme-previews/' + previewFile;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.setAttribute('aria-hidden', 'true');
+        img.onerror = function () {
+          img.remove();
+          var fallback = document.createElement('b');
+          fallback.textContent = 'Aa 가나다';
+          fallback.setAttribute('data-t', fallback.textContent);
+          th.appendChild(fallback);
+        };
+        th.appendChild(img);
+      } else {
+        var word = THUMB_WORDS[en.key] || 'Aa 가나다';
+        var b = document.createElement('b');
+        b.textContent = word;
+        b.setAttribute('data-t', word);
+        th.appendChild(b);
+      }
 
       var nm = document.createElement('span');
       nm.className = 'theme-name';
@@ -929,12 +926,16 @@
       var inRange = !!scopeEl && scopeEl.value === 'range';
       var sel = selIndex();
       var saved = (!inRange && customLines.has(sel)) ? Object.assign({}, S) : null; // 누르기 전, 이 문장의 스타일
+      var result = null;
 
       if (btn.dataset.kind === 'preset') {
         var p = $('preset');
         if (!p) return;
         p.value = btn.dataset.key;
         p.dispatchEvent(new Event('change', { bubbles: true }));
+      } else if (btn.dataset.kind === 'asset-preset') {
+        if (!Studio || !Studio.applyPreset) return;
+        result = Studio.applyPreset(btn.dataset.key, customLines, saved);
       } else {
         var holder = $('themes');
         var src = holder && holder.children[+btn.dataset.index];
@@ -942,9 +943,8 @@
         src.click();
       }
 
-      var result = null;
       if (inRange) customLines.add(sel);            // 여러 문장 편집 중: 기존 방식(현재 문장에만) 그대로
-      else result = applyThemeKeepingEdits(sel, saved);
+      else if (btn.dataset.kind !== 'asset-preset') result = applyThemeKeepingEdits(sel, saved);
 
       if (result && result.kept > 0 && $('scopeStatus')) {
         $('scopeStatus').textContent = result.themed + '개 문장에 테마를 적용하고, 직접 편집한 ' + result.kept + '개 문장은 그대로 뒀어요.';

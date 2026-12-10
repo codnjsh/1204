@@ -12,6 +12,7 @@
   -->
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Bagel+Fat+One&display=swap">
 
   <link rel="stylesheet" href="style.css">
 
@@ -160,6 +161,16 @@
             <section class="panel" id="panel-motion" hidden>
               <h2>모션</h2>
               <div id="motionControls"></div>
+              <div class="yt-lyric-sync" id="ytLyricSyncPanel">
+                <h3>YouTube Lyric Sync</h3>
+                <label for="ytLyricSyncOffset">YouTube 가사 싱크 보정 (초)</label>
+                <div class="yt-lyric-sync-row">
+                  <input type="range" id="ytLyricSyncOffset" min="-3" max="3" step="0.1" value="0" disabled>
+                  <output id="ytLyricSyncValue" for="ytLyricSyncOffset">0.0 s</output>
+                </div>
+                <button type="button" id="ytLyricSyncReset" disabled>현재 영상 보정 초기화</button>
+                <p class="hint">양수는 가사를 앞당기고, 음수는 늦춥니다. 영상별로 저장됩니다.</p>
+              </div>
               <p id="fillHint" class="hint" hidden>Karaoke Fill은 일반 가로 배치 + Solid + 자간 0에서 지원합니다. 실제 단어별 싱크가 아닌 문장 진행도 기반입니다.</p>
               <p class="hint">YouTube 저음 반응·비주얼라이저는 실제 주파수가 아닌 가상 박자입니다.</p>
             </section>
@@ -318,8 +329,10 @@
       <div class="grp">
         <button id="replayBtn">처음부터</button>
         <button id="fsBtn">전체화면</button>
+        <button id="canvasRecordVideo">영상+음성 저장</button>
       </div>
     </div>
+    <p id="canvasRecordStatus" class="hint" role="status" aria-live="polite">현재 재생 위치부터 녹화합니다. YouTube는 현재 탭과 탭 오디오 공유를 선택해야 합니다. 샘플 모드에는 실제 음성이 없습니다.</p>
     <div id="playStageHost"></div>
     <p id="playNote" class="hint" hidden>YouTube 원본 플레이어는 정책상 화면에 계속 표시됩니다.</p>
   </div>
@@ -327,6 +340,7 @@
 </div>
 
 <script src="assets.js"></script>
+<script src="youtube-lyric-sync.js"></script>
 <script src="studio.js"></script>
 <script src="sketch.js"></script>
 <script src="canvas-fallback.js"></script>

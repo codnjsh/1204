@@ -1,10 +1,42 @@
 // Studio adapter: original music state remains the single clock.
 const Studio = (()=>{
-  let ready=false, selected=0, lastLine=null, base={}, edits=new Map(), controls={};
-  const globalKeys=new Set(['palette','lyricOffset']);
+  let ready=false, selected=0, lastLine=null, base={}, defaults={}, edits=new Map(), controls={};
+  const presets={
+    punchline:{name:'펀치라인',font:'Gasoek One',weight:400,size:120,color:'#f3f1ea',textEffect:'solid',entrance:'compression',enterTime:1.1,exit:'fade',exitTime:.7,motion:'shake',intensity:10,experimental:'word focus',spacing:4,bg:'gradient',bgColor:'#0a0a0a',bg2:'#151313',bg3:'#4c130d'},
+    techno:{name:'테크노 클럽',font:'느좋체',weight:700,size:104,color:'#d8ff3c',textEffect:'rgb split',accent:'#00c8ff',stroke:1,entrance:'unfold',enterTime:.9,exit:'unfold',exitTime:.7,motion:'flicker',intensity:12,experimental:'slice',slices:12,bg:'moire',bgColor:'#070707',bg2:'#2d4a06',bg3:'#103236',bgSpeed:1},
+    lofi:{name:'감성 로파이',font:'둥근모꼴',weight:400,size:38,color:'#2d2a24',textEffect:'solid',align:'left',posX:10,posY:84,entrance:'typewriter',enterTime:2,exit:'fade',exitTime:.8,motion:'flicker',intensity:10,bg:'airbrush',bgColor:'#e8e0cf',bg2:'#eaa266',bg3:'#a9b8a2',bgSpeed:.5},
+    singalong:{name:'떼창',font:'페이퍼로지',weight:700,size:92,color:'#f2f0ea',textEffect:'solid',entrance:'fade',enterTime:1,exit:'fade',exitTime:.8,experimental:'scroll',copies:7,spacing:4,speed:.9,bg:'halftone wave',bgColor:'#121212',bg2:'#262626',bgSpeed:.6},
+    karaoke:{name:'노래방',font:'Black Han Sans',weight:400,size:64,color:'#ff4fa3',textEffect:'solid',posY:70,entrance:'fade',enterTime:.5,exit:'fade',exitTime:.4,experimental:'none',orientation:'horizontal',letterSpacing:0,align:'center',display:'fill',showNext:true,bg:'gradient',bgColor:'#061a6e',bg2:'#1238b8',bg3:'#3a1a8c'},
+    red_christmas:{name:'레드 크리스마스',font:'Gowun Batang',weight:700,size:86,color:'#fff4e2',textEffect:'glow',accent:'#ffd7a0',stroke:3,entrance:'slide up',enterTime:1.5,exit:'blur',exitTime:1.1,motion:'float',intensity:10,bg:'airbrush',bgColor:'#6b0a16',bg2:'#b3142b',bg3:'#8c0d1f',bgSpeed:.35,snow:true,snowAmount:45},
+    breakup_ballad:{name:'이별 발라드',font:'나눔명조',weight:400,size:48,color:'#eef1f4',textEffect:'solid',align:'left',posX:10,posY:78,entrance:'blur',enterTime:1.8,exit:'blur',exitTime:1.2,bg:'ribbed light',bgColor:'#1b232d',bg2:'#b9803d',bg3:'#56687c',bgSpeed:.3},
+    summer_pool:{name:'썸머 풀',font:'Bagel Fat One',weight:400,size:120,color:'#ffffff',textEffect:'solid',entrance:'pop',enterTime:1,exit:'blur',exitTime:.9,experimental:'character wave',intensity:16,spacing:0,bg:'moire',bgColor:'#1aa7c9',bg2:'#7fe0ee',bg3:'#c9f6fb',bgSpeed:.6},
+    concert_led:{name:'콘서트 LED',font:'Gmarket Sans',weight:700,size:130,color:'#ffffff',textEffect:'solid',entrance:'compression',enterTime:.9,exit:'fade',exitTime:.7,bassOn:true,bassAmt:70,bg:'halftone wave',bgColor:'#0a0610',bg2:'#d8128a',bgSpeed:1.2}
+  };
+  const listPresets=()=>Object.entries(presets).map(([key,value])=>({key,name:value.name}));
+  const globalKeys=new Set(['palette','lyricOffset','font','weight']);
   const snap=()=>Object.fromEntries(Object.entries(S).filter(([k])=>!globalKeys.has(k)));
-  const getStyle=i=>edits.get(i)||base;
-  const weightOptions=font=>font==='IBM Plex Sans KR'?[400,500,700]:font==='Gowun Batang'?[700]:[400];
+  const getStyle=i=>({...base,...(edits.get(i)||{}),font:S.font,weight:S.weight});
+  const weightOptions=font=>FONTS.find(f=>f.name===font)?.weights||[400];
+  const fontLoadsInFlight=new Map(),fontLoadsComplete=new Set();
+  function lyricGlyphs(){
+    return Array.from(new Set((lyrics||[]).flatMap(line=>Array.from(line.text||'').filter(ch=>!/\s/.test(ch))))).sort().join('')||'가나다 ABC';
+  }
+  function loadFontFaces(family=S.font,weight=S.weight,glyphs=lyricGlyphs()){
+    if(!family||!document.fonts?.load)return Promise.resolve(false);
+    const glyphSet=Array.from(new Set(Array.from(glyphs||'').filter(ch=>!/\s/.test(ch)))).sort().join('')||'가나다 ABC';
+    const key=JSON.stringify([family,Number(weight)||400,glyphSet]);
+    if(fontLoadsComplete.has(key))return Promise.resolve(true);
+    if(fontLoadsInFlight.has(key))return fontLoadsInFlight.get(key);
+    const request=Promise.resolve().then(()=>document.fonts.load(`${Number(weight)||400} 24px "${family}"`,glyphSet))
+      .then(faces=>{
+        if(!faces.length){console.warn(`Font face unavailable: ${family} ${weight}`);return false;}
+        fontLoadsComplete.add(key);return true;
+      })
+      .catch(error=>{console.warn(`Font load failed: ${family} ${weight}`,error);return false;})
+      .finally(()=>fontLoadsInFlight.delete(key));
+    fontLoadsInFlight.set(key,request);
+    return request;
+  }
   function normalize(){
     const weights=weightOptions(S.font), el=$('weight');
     S.weight=Number(S.weight); if(!weights.includes(S.weight)) S.weight=weights[weights.length-1];
@@ -100,6 +132,15 @@ const Studio = (()=>{
 
   }
   function pause(){if(audioSource==='youtube'&&ytReady&&ytPlayer)ytPlayer.pauseVideo();if(audioSource==='local'&&audio)audio.pause();playing=false;$('playBtn').textContent='재생';}
+  function updateYouTubeSyncControl(){
+    const slider=$('ytLyricSyncOffset'),value=$('ytLyricSyncValue'),reset=$('ytLyricSyncReset');
+    if(!slider||!value||!reset)return;
+    const enabled=audioSource==='youtube'&&!!selectedVideoId&&typeof YouTubeLyricSync!=='undefined';
+    slider.disabled=!enabled;reset.disabled=!enabled;
+    const offset=enabled?YouTubeLyricSync.getOffset(selectedVideoId):0;
+    slider.value=offset;
+    value.textContent=`${offset>=0?'+':''}${offset.toFixed(1)} s`;
+  }
   function seekTime(seconds){t=Math.max(0,Math.min(duration(),seconds));if(audioSource==='youtube'&&ytReady&&ytPlayer&&selectedVideoId)ytPlayer.seekTo(t,true);if(audioSource==='local'&&audio)audio.currentTime=t;updateBar();}
   function select(i,jump=true){if(!lyrics.length)return;selected=Math.max(0,Math.min(lyrics.length-1,i));Object.assign(S,getStyle(selected));syncUI();if(jump){pause();const start=lyrics[selected].at-(S.lyricOffset||0),span=Math.max(.001,(lyrics[selected+1]?.at??duration())-lyrics[selected].at);seekTime(start+Math.min(.8,span/2));lastLine=currentLine().idx;}updateTimeline();}
   function resetLyrics(){edits.clear();lastLine=null;selected=0;if(ready){Object.assign(S,base);syncUI();buildTimeline();}}
@@ -107,27 +148,71 @@ const Studio = (()=>{
   function updateTimeline(){if(!ready)return;const scope=$('scope').value,lo=Math.min(+$('rangeStart').value,+$('rangeEnd').value),hi=Math.max(+$('rangeStart').value,+$('rangeEnd').value);$('segment').value=selected;$('rangeControls').hidden=scope!=='range';$('applyAll').hidden=scope==='line';$('scopeLabel').textContent=scope==='all'?'전체 문장':scope==='range'?`${lo+1}–${hi+1}번 문장`:'현재 문장';$('segmentLabel').textContent=`${selected+1} / ${lyrics.length}`;for(const el of $('timeline').children){const i=+el.dataset.index;el.classList.toggle('active',i===selected);el.classList.toggle('inrange',scope==='all'||scope==='range'&&i>=lo&&i<=hi);}}
   function follow(i){if(!ready||i===lastLine)return;lastLine=i;if(i>=0&&i!==selected)select(i,false);}
   function applyTheme(th){pause();Object.assign(S,base,th,{speed:Math.min(3,(th.speed||3)/3),experimental:'none',textEffect:'solid',orientation:'horizontal',letterSpacing:0,entrance:th.display==='fill'?'none':th.display==='fade'?'fade':'none',exit:'none'});normalize();}
+  function applyPreset(key,customLines,savedSnapshot){
+    const preset=presets[key];if(!preset)return null;
+    pause();
+    const settings={...preset};delete settings.name;
+    const compatible={...defaults,...settings};
+    if(key==='karaoke')Object.assign(compatible,{experimental:'none',textEffect:'solid',orientation:'horizontal',letterSpacing:0,align:'center'});
+    Object.assign(S,compatible);normalize();
+    const applied=snap(),appliedFont=S.font,appliedWeight=S.weight,scope=$('scope')?.value||'line';
+    if(scope==='range'){
+      edits.set(selected,{...applied});
+      syncUI();refresh();updateTimeline();
+      return {themed:1,kept:0};
+    }
+    let themed=0,kept=0;
+    for(let i=0;i<lyrics.length;i++){
+      if(customLines&&customLines.has(i)){kept++;continue;}
+      edits.set(i,{...applied});themed++;
+    }
+    if(kept===0)base={...applied};
+    const selectedIsCustom=!!(customLines&&customLines.has(selected));
+    const selectedSnapshot=selectedIsCustom?(savedSnapshot||{...S}):null;
+    const hadSelectedEdit=edits.has(selected),selectedEdit=edits.get(selected);
+    Object.assign(S,selectedSnapshot||applied);
+    S.font=appliedFont;S.weight=appliedWeight;
+    syncUI();refresh();updateTimeline();
+    if(selectedIsCustom){
+      if(hadSelectedEdit)edits.set(selected,selectedEdit);else edits.delete(selected);
+      Object.assign(S,selectedSnapshot);
+      S.font=appliedFont;S.weight=appliedWeight;
+    }
+    return {themed,kept};
+  }
   function render(ctx,ln){const style=getStyle(ln.idx);const a={...style,fg:style.color,x:style.posX,y:style.posY,bg1:style.bgColor,basic:style.motion};
     if(['night','led','tv','palette'].includes(style.bg)){const saved=snap();Object.assign(S,style);try{drawBackground(ctx);}finally{Object.assign(S,saved);}}else AssetEngine.drawBackground(ctx,a,ln.localTime,ln.span);
+    if(style.snow)AssetEngine.drawSnow(ctx,t,style.snowAmount);
     if(style.viz!=='none'){const saved=snap();Object.assign(S,style);try{drawViz(ctx);}finally{Object.assign(S,saved);}}
     const bassScale=style.bassOn?1+bass*style.bassAmt/100*.22:1;
     AssetEngine.drawType(ctx,a,ln.text,ln.localTime,ln.span,{karaoke:style.display==='fill',fill:ln.fill},bassScale);
-    if(style.showNext&&ln.next){ctx.save();ctx.font=`${style.weight} ${Math.round(style.size*.48)}px "${style.font}",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffffbb';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(ln.next,W/2,Math.min(H-35,H*style.posY/100+style.size*.8+30),W*.92);ctx.restore();}
+    if(style.showNext&&ln.next){ctx.save();ctx.font=`${style.weight} ${Math.round(style.size*.48)}px "${style.font}", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffffbb';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(ln.next,W/2,Math.min(H-35,H*style.posY/100+style.size*.8+30),W*.92);ctx.restore();}
   }
-  function init(){build();buildFontOptions();buildThemeButtons();bindControls();bindActions();normalize();base=snap();ready=true;syncUI();buildTimeline();
-    FONTS.forEach(f=>{if(document.fonts)document.fonts.load('20px "'+f.name+'"').catch(()=>{});});
+  function init(){build();buildFontOptions();buildThemeButtons();bindControls();bindActions();normalize();base=snap();defaults={...base};ready=true;syncUI();buildTimeline();
     document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.panel').forEach(x=>x.hidden=x.id!=='panel-'+btn.dataset.tab)});
     $('segment').onchange=e=>select(+e.target.value);$('prev').onclick=()=>select(selected-1);$('next').onclick=()=>select(selected+1);
     for(const id of ['scope','rangeStart','rangeEnd'])$(id).onchange=updateTimeline;
+    $('ytLyricSyncOffset').addEventListener('input',e=>{
+      if(audioSource!=='youtube'||!selectedVideoId||typeof YouTubeLyricSync==='undefined')return;
+      const offset=YouTubeLyricSync.setOffset(selectedVideoId,e.target.value);
+      $('ytLyricSyncValue').textContent=`${offset>=0?'+':''}${offset.toFixed(1)} s`;
+    });
+    $('ytLyricSyncReset').onclick=()=>{
+      if(audioSource!=='youtube'||!selectedVideoId||typeof YouTubeLyricSync==='undefined')return;
+      YouTubeLyricSync.reset(selectedVideoId);
+      updateYouTubeSyncControl();
+    };
+    updateYouTubeSyncControl();
     $('applyAll').onclick=()=>{const s=snap(),all=$('scope').value==='all',lo=all?0:Math.min(+$('rangeStart').value,+$('rangeEnd').value),hi=all?lyrics.length-1:Math.max(+$('rangeStart').value,+$('rangeEnd').value);for(let i=lo;i<=hi;i++)edits.set(i,{...s});if(all)base={...s};$('scopeStatus').textContent=`${hi-lo+1}개 구간에 적용했습니다.`;updateTimeline();};
     $('reset').onclick=()=>{Object.assign(S,base);syncUI();$('scopeStatus').textContent='현재 문장을 기본 스타일로 되돌렸습니다.';};
     $('upload').onchange=e=>{const file=e.target.files[0];if(!file)return;const target=selected,url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const id=AssetEngine.addImage(im);edits.set(target,{...getStyle(target),imageId:id,bg:'image'});if(selected===target){S.imageId=id;S.bg='image';syncUI();}$('uploadMsg').textContent=file.name;URL.revokeObjectURL(url)};im.onerror=()=>{$('uploadMsg').textContent='이미지를 열 수 없습니다.';URL.revokeObjectURL(url)};im.src=url;};
     $('preset').onchange=e=>{pause();const presets={clean:{experimental:'none',textEffect:'solid',bg:'solid',font:'IBM Plex Sans KR',weight:700,color:'#242520',bgColor:'#e9e5dc',motion:'none'},type:{experimental:'stretch',textEffect:'solid',bg:'solid',font:'Black Han Sans',color:'#242520',bgColor:'#e9e5dc',motion:'none'},dream:{experimental:'echo',textEffect:'solid',bg:'airbrush',font:'Gowun Batang',color:'#fff3ef',bgColor:'#45466d',bg2:'#9b779b',bg3:'#d9a1a4',motion:'float',intensity:35,copies:4,spacing:8},print:{experimental:'fill & outline',textEffect:'solid',bg:'solid',font:'Black Han Sans',color:'#f1eee8',bgColor:'#181918',motion:'none',copies:4,spacing:14}};if(presets[e.target.value]){Object.assign(S,base,presets[e.target.value],{display:'whole',showNext:false});syncUI();}e.target.value='';};
     function screen(editor){$('setupScreen').hidden=editor;$('editorScreen').hidden=!editor;$('playerDock').hidden=audioSource!=='youtube';}
     $('enterEditor').onclick=()=>{screen(true);if(!playing)select(Math.max(0,currentLine().idx));};$('backSetup').onclick=()=>screen(false);
-    $('sampleBtn').onclick=()=>{pause();pendingVideoId=null;if(audio)releaseAudio();audioSource='sample';lyrics=SAMPLE_LYRICS;customLyrics=false;t=0;resetLyrics();screen(true);select(0);};
+    $('sampleBtn').onclick=()=>{pause();pendingVideoId=null;if(audio)releaseAudio();audioSource='sample';updateYouTubeSyncControl();lyrics=SAMPLE_LYRICS;customLyrics=false;t=0;resetLyrics();screen(true);select(0);};
     $('ytDirect').onclick=()=>{const raw=$('ytUrl').value.trim();let id=raw;try{const u=new URL(raw);if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.split('/')[2];else id='';}catch(e){}if(!/^[\w-]{11}$/.test(id)){setYt('올바른 YouTube 링크 또는 영상 ID를 입력해 주세요.');return;}selectYouTubeVideo(id,id);};
     $('ytKey').addEventListener('input',()=>{$('keyHint').textContent='현재 탭에서만 사용하는 키입니다. 저장하지 않습니다.';});
+    loadFontFaces();
   }
-  return {init,normalize,commit,refresh,resetLyrics,follow,render,applyTheme,pause};
+  return {init,normalize,commit,refresh,resetLyrics,follow,render,applyTheme,applyPreset,pause,listPresets,loadFontFaces,updateYouTubeSyncControl};
 })();

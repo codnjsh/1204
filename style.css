@@ -29,6 +29,64 @@
    1. 토큰 · 기본
    ========================================================= */
 
+/* Preset typefaces whose CSS family names must retain the preset values. */
+@font-face {
+  font-family: '느좋체';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@r/r/%EB%8A%90%EC%A2%8B%EC%B2%B4R.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '느좋체';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@r/r/%EB%8A%90%EC%A2%8B%EC%B2%B4B.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '둥근모꼴';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '페이퍼로지';
+  src: url('https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy-7Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '나눔명조';
+  src: url('https://fonts.gstatic.com/s/nanummyeongjo/v31/9Btx3DZF0dXLMZlywRbVRNhxy1Lr.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '나눔명조';
+  src: url('https://fonts.gstatic.com/s/nanummyeongjo/v31/9Bty3DZF0dXLMZlywRbVRNhxy2pXV1A0.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '나눔명조';
+  src: url('https://fonts.gstatic.com/s/nanummyeongjo/v31/9Bty3DZF0dXLMZlywRbVRNhxy2pLVFA0.ttf') format('truetype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gmarket Sans';
+  src: url('assets/fonts/GmarketSansTTFBold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
 
@@ -675,6 +733,51 @@ body:not(.ui-ready) #setupTabs {
   margin: 12px 0;
 }
 
+.yt-lyric-sync {
+  margin: 20px 0 14px;
+  padding: 14px;
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .035);
+}
+
+.yt-lyric-sync h3 {
+  margin: 0 0 10px;
+  font-size: .95rem;
+}
+
+.yt-lyric-sync label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: .85rem;
+}
+
+.yt-lyric-sync-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.yt-lyric-sync-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.yt-lyric-sync-row output {
+  min-width: 58px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.yt-lyric-sync button {
+  margin-top: 9px;
+}
+
+.yt-lyric-sync :disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
 #themes {
   display: flex;
   flex-wrap: wrap;
@@ -1305,6 +1408,16 @@ body[data-playing="true"] .np-eq i {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+#canvasRecordVideo {
+  border-color: rgba(214, 160, 170, .55);
+  color: var(--warm-white);
+}
+
+#canvasRecordStatus {
+  text-align: center;
+  margin: 0;
 }
 
 /* 화면 높이에 맞춰 16:9를 지키며 가운데로 (패딩 12px × 2 = 24px 을 계산에 넣어요) */
@@ -2285,6 +2398,15 @@ button.rippling::after {
   border-radius: 9px;
   border: 1px solid rgba(255, 255, 255, .16);
   box-shadow: 0 3px 10px rgba(0, 0, 0, .32);
+}
+
+.th > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .th > b {

@@ -47,13 +47,20 @@ const SAMPLE_LYRICS = finalizeLyrics([
 ]);
 
 const FONTS = [
-  { name: 'IBM Plex Sans KR', label: 'IBM Plex Sans KR (기본 고딕)' },
-  { name: 'Black Han Sans', label: '검은고딕 (굵고 강하게)' },
-  { name: 'Do Hyeon', label: '도현 (깔끔한 레트로)' },
-  { name: 'Jua', label: '주아 (둥글고 귀엽게)' },
-  { name: 'Hi Melody', label: '하이멜로디 (손글씨)' },
-  { name: 'Nanum Pen Script', label: '나눔펜 (펜글씨)' },
-  { name: 'Gowun Batang', label: '고운바탕 (서정적인 명조)' }
+  { name: 'IBM Plex Sans KR', label: 'IBM Plex Sans KR (기본 고딕)', weights: [400, 500, 700] },
+  { name: 'Black Han Sans', label: '검은고딕 (굵고 강하게)', weights: [400] },
+  { name: 'Do Hyeon', label: '도현 (깔끔한 레트로)', weights: [400] },
+  { name: 'Jua', label: '주아 (둥글고 귀엽게)', weights: [400] },
+  { name: 'Hi Melody', label: '하이멜로디 (손글씨)', weights: [400] },
+  { name: 'Nanum Pen Script', label: '나눔펜 (펜글씨)', weights: [400] },
+  { name: 'Gowun Batang', label: '고운바탕 (서정적인 명조)', weights: [700] },
+  { name: 'Gasoek One', label: 'Gasoek One', weights: [400] },
+  { name: '느좋체', label: '느좋체', weights: [400, 700] },
+  { name: '둥근모꼴', label: '둥근모꼴', weights: [400] },
+  { name: '페이퍼로지', label: '페이퍼로지', weights: [700] },
+  { name: '나눔명조', label: '나눔명조', weights: [400] },
+  { name: 'Bagel Fat One', label: 'Bagel Fat One', weights: [400] },
+  { name: 'Gmarket Sans', label: 'Gmarket Sans', weights: [700] }
 ];
 
 const DEFAULT_PALETTE = ['#9EADB8', '#A99BAF', '#D6A0AA', '#F2EEE8', '#25252A'];
@@ -104,7 +111,7 @@ const S = {
   lyricOffset: 0 // 가사 싱크 보정(초). + 이면 가사가 더 빨리 나와요
 };
 
-Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:100,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'stretch',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null});
+Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:100,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'stretch',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null,snow:false,snowAmount:0});
 let lyrics = SAMPLE_LYRICS; // 현재 가사 [{at, text}]
 let customLyrics = false;   // LRC로 바꿨는지
 let t = 0;                  // 재생 위치(초)
@@ -114,7 +121,7 @@ let seeking = false;
 let flowMode = 'editor'; // 'editor' | 'play'
 
 // 오디오 (업로드한 mp3/wav)
-let audio = null, audioCtx = null, analyser = null, audioUrl = null;
+let audio = null, audioCtx = null, analyser = null, audioUrl = null, audioMediaSourceNode = null;
 let freqData = null, timeData = null;
 let bass = 0, bassPeak = 0.3;
 
@@ -129,8 +136,6 @@ let ytDuration = 0;
 const KARAOKE_FALLBACK = 'estimate', KARAOKE_WORD_STYLE = 'smooth';
 // YouTube 재생 위치 보간용
 let ytSmooth = 0, ytLastRaw = -1, ytAnchorT = 0, ytAnchorPerf = 0, ytHoldUntil = 0, ytLastT = 0;
-
-
 window.onYouTubeIframeAPIReady = function () {
   ytPlayer = new YT.Player('youtubePlayer', {
     width: '100%',
@@ -303,7 +308,10 @@ function wordFill(e, tt) {
 // 지금 시간에 맞는 줄과 진행도 계산
 function currentLine() {
   const D = duration();
-  const tt = t + (S.lyricOffset || 0); // 싱크 보정 적용
+  const globalLyricTime = t + (S.lyricOffset || 0); // 기존 전역 보정은 한 번 적용
+  const tt = audioSource === 'youtube' && selectedVideoId
+    ? YouTubeLyricSync.getLyricTime(selectedVideoId, globalLyricTime)
+    : globalLyricTime;
   const idx = findLine(tt);
   if (idx < 0) return {idx:-1,text:'',next:neighborText(-1,1),prog:0,fill:0,localTime:Math.max(0,tt),span:Math.max(.001,lyrics[0].at)};
   const e = lyrics[idx], start = e.at;
@@ -411,6 +419,7 @@ function loadAudioFile(file) {
   pendingVideoId=null;
   releaseAudio();
   audioSource = 'local';
+  if (typeof Studio !== 'undefined') Studio.updateYouTubeSyncControl();
   $('playerDock').hidden=true;
   setYt('MP3/WAV 파일을 사용 중입니다.');
 
@@ -446,7 +455,7 @@ function loadAudioFile(file) {
 
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = audioCtx.createMediaElementSource(a);
+    const src = audioMediaSourceNode = audioCtx.createMediaElementSource(a);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 2048;
     analyser.smoothingTimeConstant = 0.6;
@@ -477,6 +486,7 @@ function releaseAudio() {
   audio = null;
   audioCtx = null;
   analyser = null;
+  audioMediaSourceNode = null;
   audioUrl = null;
   freqData = null;
   timeData = null;
@@ -1128,6 +1138,7 @@ function selectYouTubeVideo(videoId, title) {
   audioSource = 'youtube';
   $('playerDock').hidden=false;
   selectedVideoId = videoId;
+  if (typeof Studio !== 'undefined') Studio.updateYouTubeSyncControl();
   ytDuration = 0;
   t = 0;
   playing = false;
@@ -1213,12 +1224,14 @@ function bindControls() {
       else if (el.type === 'range' || el.type === 'number') S[key] = Number(el.value);
       else S[key] = el.value;
 
-      if (key !== 'lyricOffset') { Studio.pause(); Studio.commit(); }
+      const fontOnly = key === 'font' || key === 'weight';
+      if (!fontOnly) Studio.pause();
+      Studio.commit();
       Studio.refresh();
+      if (fontOnly) Studio.loadFontFaces(S.font, S.weight);
     };
 
-    el.addEventListener('input', upd);
-    el.addEventListener('change', upd);
+    el.addEventListener(el.type === 'range' || el.type === 'color' ? 'input' : 'change', upd);
   });
 }
 
@@ -1278,6 +1291,7 @@ function bindActions() {
     if (audio) audio.pause();
 
     audioSource = selectedVideoId ? 'youtube' : 'sample';
+    Studio.updateYouTubeSyncControl();
     $('playerDock').hidden=audioSource!=='youtube';
     playing = false;
     t = (audioSource === 'youtube' && ytPlayer && ytReady)
@@ -1298,6 +1312,7 @@ function bindActions() {
     pendingVideoId=null;
 
     audioSource = audio ? 'local' : 'sample';
+    Studio.updateYouTubeSyncControl();
     $('playerDock').hidden=true;
     playing = false;
     t = audio ? audio.currentTime : 0;
@@ -1525,6 +1540,10 @@ function getAudioTrack() {
 }
 
 function startVideoExport() {
+  if (canvasOnlyRecording || canvasOnlyRecordingStarting) {
+    canvasRecordingStatus('Playback 화면의 영상+음성 녹화가 끝난 뒤 기존 내보내기를 시작해 주세요.');
+    return;
+  }
   const canvasEl = document.querySelector('#app canvas');
   if (!canvasEl || typeof MediaRecorder === 'undefined') return;
 
@@ -1592,4 +1611,238 @@ function initVideoExport() {
       stopVideoExport();
     }
   });
+
+  on('canvasRecordVideo', 'click', function () {
+    if (canvasOnlyRecordingStarting) return;
+    if (canvasOnlyRecording) stopCanvasOnlyRecording();
+    else startCanvasOnlyRecording();
+  });
+}
+
+// Playback-screen export: canvas video plus the active source's audio track.
+let canvasOnlyRecorder = null;
+let canvasOnlyChunks = [];
+let canvasOnlyRecording = false;
+let canvasOnlyRecordingStarting = false;
+let canvasOnlyFinishing = false;
+let canvasOnlyStream = null;
+let canvasCaptureStream = null;
+let youtubeDisplayStream = null;
+let recordingAudioDestination = null;
+
+function canvasRecordingStatus(message) {
+  const status = $('canvasRecordStatus');
+  if (status) status.textContent = message;
+}
+
+function setCanvasRecordingButton(recording, starting = false) {
+  const button = $('canvasRecordVideo');
+  if (!button) return;
+  button.disabled = starting;
+  button.textContent = recording ? '녹화 중지·저장' : starting ? '오디오 권한 확인 중…' : '영상+음성 저장';
+}
+
+function chooseCanvasRecordingMimeType() {
+  if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  const types = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+  return types.find(type => MediaRecorder.isTypeSupported(type)) || '';
+}
+
+function makeCanvasRecordingName() {
+  const raw = ($('fileName')?.value || '').trim();
+  const safe = raw.replace(/[\\/:*?"<>|]/g, '_').replace(/\.webm$/i, '').trim();
+  return (safe || 'mikaraoke-final') + '.webm';
+}
+
+function stopDisplayCaptureTracks() {
+  if (!youtubeDisplayStream) return;
+  youtubeDisplayStream.getTracks().forEach(track => {
+    track.onended = null;
+    if (track.readyState !== 'ended') track.stop();
+  });
+  youtubeDisplayStream = null;
+}
+
+function cleanupCanvasOnlyRecording() {
+  if (canvasOnlyStream) {
+    canvasOnlyStream.getTracks().forEach(track => {
+      track.onended = null;
+      if (track.readyState !== 'ended') track.stop();
+    });
+    canvasOnlyStream = null;
+  }
+  if (canvasCaptureStream) {
+    canvasCaptureStream.getTracks().forEach(track => {
+      track.onended = null;
+      if (track.readyState !== 'ended') track.stop();
+    });
+    canvasCaptureStream = null;
+  }
+  stopDisplayCaptureTracks();
+  if (recordingAudioDestination) {
+    try { audioMediaSourceNode?.disconnect(recordingAudioDestination); } catch (error) {}
+    try { recordingAudioDestination.disconnect(); } catch (error) {}
+    recordingAudioDestination = null;
+  }
+}
+
+function stopCanvasOnlyRecording(message) {
+  if (canvasOnlyFinishing) return;
+  if (message) canvasRecordingStatus(message);
+  if (canvasOnlyRecorder && canvasOnlyRecorder.state !== 'inactive') {
+    canvasOnlyFinishing = true;
+    setCanvasRecordingButton(false, true);
+    canvasRecordingStatus(message ? message + ' 파일을 마무리하고 있습니다…' : '녹화 파일을 마무리하고 있습니다…');
+    try { canvasOnlyRecorder.stop(); }
+    catch (error) { finishCanvasOnlyRecording(error); }
+  }
+}
+
+function finishCanvasOnlyRecording(error) {
+  if (!canvasOnlyRecording && !canvasOnlyRecordingStarting && !canvasOnlyFinishing) return;
+  const mimeType = canvasOnlyRecorder?.mimeType || 'video/webm';
+  const blob = new Blob(canvasOnlyChunks, { type: mimeType });
+  cleanupCanvasOnlyRecording();
+  canvasOnlyRecorder = null;
+  canvasOnlyChunks = [];
+  canvasOnlyRecording = false;
+  canvasOnlyRecordingStarting = false;
+  canvasOnlyFinishing = false;
+  setCanvasRecordingButton(false);
+
+  if (error) {
+    canvasRecordingStatus('녹화를 종료했습니다. 미디어 인코더 오류가 발생했습니다.');
+    return;
+  }
+  if (!blob.size) {
+    canvasRecordingStatus('녹화 데이터가 없습니다. 재생 상태와 브라우저 지원을 확인해 주세요.');
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = makeCanvasRecordingName();
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  canvasRecordingStatus('WebM 녹화 파일 다운로드를 시작했습니다.');
+}
+
+async function startCanvasOnlyRecording() {
+  if (canvasOnlyRecording || canvasOnlyRecordingStarting) return;
+  canvasOnlyRecordingStarting = true;
+  setCanvasRecordingButton(false, true);
+
+  let displayStream = null;
+  try {
+    if (isRecordingVideo || (mediaRecorder && mediaRecorder.state !== 'inactive')) {
+      throw new Error('기존 영상 녹화가 끝난 뒤 새 녹화를 시작해 주세요.');
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      throw new Error('이 브라우저는 MediaRecorder를 지원하지 않습니다.');
+    }
+    const canvasEl = document.querySelector('#app canvas');
+    if (!canvasEl || typeof canvasEl.captureStream !== 'function') {
+      throw new Error('캔버스 녹화를 지원하지 않는 브라우저입니다.');
+    }
+    if (canvasEl.width !== W || canvasEl.height !== H) {
+      throw new Error('캔버스가 960 × 540 크기가 아니어서 녹화를 시작할 수 없습니다.');
+    }
+
+    let audioTrack = null;
+    if (audioSource === 'local') {
+      if (!audio || !audioMediaSourceNode || !audioCtx || audio.paused) {
+        throw new Error('로컬 음원을 재생한 뒤 녹화를 시작해 주세요.');
+      }
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      recordingAudioDestination = audioCtx.createMediaStreamDestination();
+      audioMediaSourceNode.connect(recordingAudioDestination);
+      audioTrack = recordingAudioDestination.stream.getAudioTracks()[0] || null;
+      if (!audioTrack) throw new Error('로컬 음성 트랙을 만들 수 없습니다.');
+    } else if (audioSource === 'youtube') {
+      if (!ytPlayer || !ytReady || !selectedVideoId || ytPlayer.getPlayerState() !== 1) {
+        throw new Error('YouTube 영상이 재생 중일 때 녹화를 시작해 주세요.');
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+        throw new Error('이 브라우저는 탭 오디오 공유 캡처를 지원하지 않습니다.');
+      }
+      canvasRecordingStatus('공유 창에서 현재 탭을 선택하고 탭 오디오 공유를 켜 주세요.');
+      displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true,
+        preferCurrentTab: true
+      });
+      const displayVideoTrack = displayStream.getVideoTracks()[0];
+      if (!displayVideoTrack) throw new Error('화면 공유에서 탭 오디오 캡처를 시작하지 못했습니다.');
+      const displaySurface = displayVideoTrack.getSettings?.().displaySurface;
+      if (displaySurface && displaySurface !== 'browser') {
+        throw new Error('브라우저의 현재 탭을 공유 대상으로 선택해 주세요.');
+      }
+      audioTrack = displayStream.getAudioTracks()[0] || null;
+      if (!audioTrack || audioTrack.readyState !== 'live' || audioTrack.muted) {
+        throw new Error('탭 오디오를 캡처할 수 없습니다. 현재 탭과 오디오 공유를 허용해 주세요.');
+      }
+      youtubeDisplayStream = displayStream;
+      displayStream.getTracks().forEach(track => {
+        track.onended = () => stopCanvasOnlyRecording('탭 공유가 종료되어 녹화를 마칩니다.');
+      });
+    } else {
+      throw new Error('샘플 모드에는 실제 오디오가 없어 영상+음성 녹화를 할 수 없습니다. 로컬 음원이나 YouTube를 재생해 주세요.');
+    }
+
+    canvasCaptureStream = canvasEl.captureStream(30);
+    const videoTrack = canvasCaptureStream.getVideoTracks()[0];
+    if (!videoTrack || !audioTrack) {
+      canvasCaptureStream.getTracks().forEach(track => track.stop());
+      throw new Error('영상 또는 음성 트랙을 준비하지 못했습니다.');
+    }
+    const mimeType = chooseCanvasRecordingMimeType();
+    if (!mimeType) {
+      canvasCaptureStream.getTracks().forEach(track => track.stop());
+      throw new Error('이 브라우저에서 지원되는 WebM 녹화 형식이 없습니다.');
+    }
+
+    canvasOnlyStream = new MediaStream([videoTrack, audioTrack]);
+    canvasOnlyChunks = [];
+    canvasOnlyRecorder = new MediaRecorder(canvasOnlyStream, { mimeType });
+    canvasOnlyRecorder.ondataavailable = event => {
+      if (event.data && event.data.size > 0) canvasOnlyChunks.push(event.data);
+    };
+    canvasOnlyRecorder.onerror = event => {
+      const error = event.error || new Error('MediaRecorder error');
+      try { if (canvasOnlyRecorder.state !== 'inactive') canvasOnlyRecorder.stop(); } catch (stopError) {}
+      finishCanvasOnlyRecording(error);
+    };
+    canvasOnlyRecorder.onstop = () => finishCanvasOnlyRecording();
+
+    canvasOnlyRecorder.start(1000);
+    canvasOnlyRecordingStarting = false;
+    canvasOnlyRecording = true;
+    setCanvasRecordingButton(true);
+    canvasRecordingStatus('녹화 중입니다. 재생 위치와 속도는 변경하지 않습니다.');
+  } catch (error) {
+    if (displayStream && displayStream !== youtubeDisplayStream) {
+      displayStream.getTracks().forEach(track => {
+        track.onended = null;
+        track.stop();
+      });
+    }
+    const message = error?.name === 'NotAllowedError' || error?.name === 'AbortError'
+      ? '녹화 권한이 취소되었습니다. 캔버스는 변경하지 않았습니다.'
+      : (error?.message || '녹화를 시작할 수 없습니다.');
+    canvasOnlyRecordingStarting = false;
+    canvasOnlyRecording = false;
+    canvasOnlyFinishing = false;
+    cleanupCanvasOnlyRecording();
+    canvasOnlyRecorder = null;
+    canvasOnlyChunks = [];
+    setCanvasRecordingButton(false);
+    canvasRecordingStatus(message);
+  }
 }

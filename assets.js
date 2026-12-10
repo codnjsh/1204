@@ -71,6 +71,18 @@ function drawBackground(ctx, s, time, span) { let t = time * s.bgSpeed; ctx.save
         drawPhoto(ctx, s, time, span);
         break;
 } ctx.restore(); }
+function drawSnow(ctx,time,amount){
+    const density=clamp(Number(amount)||0,0,100),count=Math.round(density*100/45),mod=(v,m)=>((v%m)+m)%m;
+    const unit=(i,c)=>{const x=Math.sin((i+1)*127.1+(c+1)*311.7)*43758.5453123;return x-Math.floor(x);};
+    ctx.save();ctx.fillStyle='#fff';
+    for(let i=0;i<count;i++){
+        const depth=unit(i,0),phase=unit(i,1)*Math.PI*2,baseX=unit(i,2)*W;
+        const y=mod(unit(i,3)*H+time*(18+depth*58),H+12)-6;
+        const x=mod(baseX+Math.sin(time*(.35+depth*1.1)+phase)*(4+depth*20),W);
+        ctx.globalAlpha=.35+depth*.6;ctx.beginPath();ctx.arc(x,y,.7+depth*2.1,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+}
 function rgb(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
 // Image processing: cache by selected effect, colors and strength.
 function processedPhoto(entry, s) { let key = [s.imageEffect, s.bg1, s.bg2, s.imageStrength].join('|'); if (entry.cache.has(key))
@@ -124,7 +136,7 @@ function drawType(ctx, s, text, time, span, ln = {}, bassScale = 1) {
         return;
     let t = Math.min(time, s.motionSeconds > 0 ? s.motionSeconds : Infinity) * s.speed, k = s.intensity / 100, n = s.copies;
     let x = W * s.x / 100, y = H * s.y / 100;
-    let fam = '"' + s.font + '", \"Malgun Gothic\", sans-serif';
+    let fam = '"' + s.font + '", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     let fs = s.size;
     h.font = `${s.weight} ${fs}px ${fam}`;
     fs = Math.min(fs, fs * W * .82 / Math.max(1, h.measureText(text).width));
@@ -383,5 +395,5 @@ function drawType(ctx, s, text, time, span, ln = {}, bassScale = 1) {
     ctx.restore();
 }
 
-return {init,addImage,drawBackground,drawType};
+return {init,addImage,drawBackground,drawSnow,drawType};
 })();
