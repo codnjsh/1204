@@ -58,7 +58,32 @@ const Studio = (()=>{
     if(S.display==='fill' && (S.experimental!=='none'||S.textEffect!=='solid'||S.orientation!=='horizontal'||S.letterSpacing!==0||S.align!=='center'||S.entrance==='stagger'||S.exit==='stagger'||S.entrance==='tracking'||S.exit==='tracking')){S.display='whole';if($('display'))$('display').value='whole';}
     if(!['whole','fill'].includes(S.display)) S.display='whole';
   }
-  function commit(){if(ready && selected>=0){normalize();edits.set(selected,snap());}}
+  // 편집 범위가 '여러 문장' / '전체 문장'이면 그 범위를, '현재 문장'이면 null
+  function scopeRange(){
+    const sc=$('scope')?.value||'line';
+    if(sc==='all')return {lo:0,hi:lyrics.length-1,all:true};
+    if(sc==='range'){const a=+$('rangeStart').value,b=+$('rangeEnd').value;return {lo:Math.min(a,b),hi:Math.max(a,b),all:false};}
+    return null;
+  }
+  // propagate=true(사용자가 칸을 직접 바꿨을 때): 편집 범위가 여러 문장/전체 문장이면 '바뀐 항목만' 범위 안 모든 문장에 바로 적용해요.
+  // (각 문장의 나머지 스타일은 그대로 두기 때문에, 문장마다 다른 폰트·색은 유지돼요)
+  function commit(propagate){
+    if(!ready||selected<0)return;
+    normalize();
+    const prev=edits.get(selected)||getStyle(selected),next=snap();
+    edits.set(selected,next);
+    if(!propagate)return;
+    const r=scopeRange();
+    if(!r)return;
+    const changed={};
+    for(const k of Object.keys(next))if(prev[k]!==next[k])changed[k]=next[k];
+    if(!Object.keys(changed).length)return;
+    for(let i=r.lo;i<=r.hi;i++)if(i!==selected)edits.set(i,{...getStyle(i),...changed});
+    if(r.all)Object.assign(base,changed);
+    if('font' in changed||'weight' in changed)preloadLineFonts();
+    const st=$('scopeStatus');
+    if(st)st.textContent=`${r.lo+1}–${r.hi+1}번 문장(${r.hi-r.lo+1}개)에 함께 적용했어요.`;
+  }
   function refresh(){
     if(!ready)return;
     normalize();
@@ -206,7 +231,8 @@ const Studio = (()=>{
       updateYouTubeSyncControl();
     };
     updateYouTubeSyncControl();
-    $('applyAll').onclick=()=>{const s=snap(),all=$('scope').value==='all',lo=all?0:Math.min(+$('rangeStart').value,+$('rangeEnd').value),hi=all?lyrics.length-1:Math.max(+$('rangeStart').value,+$('rangeEnd').value);for(let i=lo;i<=hi;i++)edits.set(i,{...s});if(all)base={...s};$('scopeStatus').textContent=`${hi-lo+1}개 구간에 적용했습니다.`;updateTimeline();};
+    // '편집 범위 초기화': 여러 문장/전체 문장 범위 안 모든 문장을 처음 기본 세팅으로 (id는 레이아웃 때문에 applyAll 그대로)
+    $('applyAll').onclick=()=>{const r=scopeRange();if(!r)return;pause();for(let i=r.lo;i<=r.hi;i++)edits.set(i,{...defaults});if(r.all)base={...defaults};Object.assign(S,getStyle(selected));syncUI();preloadLineFonts();updateTimeline();$('scopeStatus').textContent=`${r.lo+1}–${r.hi+1}번 문장(${r.hi-r.lo+1}개)을 처음 기본 세팅으로 되돌렸어요.`;};
     $('reset').onclick=()=>{pause();Object.assign(S,defaults);syncUI();preloadLineFonts();$('scopeStatus').textContent='현재 문장을 처음 기본 세팅으로 되돌렸어요.';};
     $('upload').onchange=e=>{const file=e.target.files[0];if(!file)return;const target=selected,url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const id=AssetEngine.addImage(im);edits.set(target,{...getStyle(target),imageId:id,bg:'image'});if(selected===target){S.imageId=id;S.bg='image';syncUI();}$('uploadMsg').textContent=file.name;URL.revokeObjectURL(url)};im.onerror=()=>{$('uploadMsg').textContent='이미지를 열 수 없습니다.';URL.revokeObjectURL(url)};im.src=url;};
     $('preset').onchange=e=>{pause();const presets={clean:{experimental:'none',textEffect:'solid',bg:'solid',font:'IBM Plex Sans KR',weight:700,color:'#242520',bgColor:'#e9e5dc',motion:'none'},type:{experimental:'stretch',textEffect:'solid',bg:'solid',font:'Black Han Sans',color:'#242520',bgColor:'#e9e5dc',motion:'none'},dream:{experimental:'echo',textEffect:'solid',bg:'airbrush',font:'Gowun Batang',color:'#fff3ef',bgColor:'#45466d',bg2:'#9b779b',bg3:'#d9a1a4',motion:'float',intensity:35,copies:4,spacing:8},print:{experimental:'fill & outline',textEffect:'solid',bg:'solid',font:'Black Han Sans',color:'#f1eee8',bgColor:'#181918',motion:'none',copies:4,spacing:14}};if(presets[e.target.value]){Object.assign(S,defaults,presets[e.target.value],{display:'whole',showNext:false});syncUI();}e.target.value='';};

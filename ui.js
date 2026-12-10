@@ -487,7 +487,7 @@
 
     var say = function (lo, hi) {
       var st = $('scopeStatus');
-      if (st) st.textContent = (lo + 1) + '–' + (hi + 1) + '번 문장(' + (hi - lo + 1) + '개)을 선택했어요. 스타일을 바꾼 뒤 \'선택 범위에 적용\'을 눌러 주세요.';
+      if (st) st.textContent = (lo + 1) + '–' + (hi + 1) + '번 문장(' + (hi - lo + 1) + '개)을 선택했어요. 이제 고치는 내용이 이 범위에 바로 적용돼요.';
     };
 
     var setRange = function (lo, hi) {

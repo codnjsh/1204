@@ -115,7 +115,7 @@ const S = {
   lyricOffset: 0 // 가사 싱크 보정(초). + 이면 가사가 더 빨리 나와요
 };
 
-Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:100,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'none',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null,snow:false,snowAmount:0});
+Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:64,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'none',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null,snow:false,snowAmount:0});
 let lyrics = SAMPLE_LYRICS; // 현재 가사 [{at, text}]
 let customLyrics = false;   // LRC로 바꿨는지
 let t = 0;                  // 재생 위치(초)
@@ -913,6 +913,7 @@ function showPalette(pal) {
     b.title = hex;
     b.onclick = function () {
       S[$('paletteTarget').value] = hex;
+      Studio.commit(true);
       syncUI();
     };
     box.appendChild(b);
@@ -1230,7 +1231,7 @@ function bindControls() {
 
       const fontOnly = key === 'font' || key === 'weight';
       if (!fontOnly) Studio.pause();
-      Studio.commit();
+      Studio.commit(true); // 편집 범위가 여러 문장/전체 문장이면 그 범위에 바로 적용
       Studio.refresh();
       if (fontOnly) Studio.loadFontFaces(S.font, S.weight);
     };
