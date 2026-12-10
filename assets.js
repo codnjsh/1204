@@ -70,6 +70,34 @@ function drawBackground(ctx, s, time, span) { let t = time * s.bgSpeed; ctx.save
     case 'image':
         drawPhoto(ctx, s, time, span);
         break;
+    case 'bokeh': {
+        // 빛망울(보케): 초점이 흐려진 도시 불빛. 배경색 1→2→3 = 하늘 위→가운데→아래.
+        // 문장이 바뀔 때 불빛이 튀지 않도록 문장별 시간 대신 전체 시계(clock)를 써요.
+        const gt = (typeof clock === 'number' ? clock : time) * s.bgSpeed;
+        let g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, s.bg1);
+        g.addColorStop(.7, s.bg2);
+        g.addColorStop(1, s.bg3);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        const cols = ['255,196,120', '255,140,170', '150,190,255', '255,230,180', '190,160,255'];
+        const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+        for (let i = 0; i < 26; i++) {
+            const r = 20 + rnd(i, 1) * 68;
+            const x = ((rnd(i, 2) * W + gt * 12 * (.5 + rnd(i, 3))) % (W + 160)) - 80;
+            const y = H * .25 + rnd(i, 4) * H * .7 + Math.sin(gt * .5 + i) * 12;
+            const a = (.18 + .22 * rnd(i, 5)) * (.7 + .3 * Math.sin(gt * .7 + i));
+            const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+            rg.addColorStop(0, `rgba(${cols[i % 5]},${a})`);
+            rg.addColorStop(.6, `rgba(${cols[i % 5]},${a * .45})`);
+            rg.addColorStop(1, `rgba(${cols[i % 5]},0)`);
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        break;
+    }
 } ctx.restore(); }
 function drawSnow(ctx,time,amount){
     const density=clamp(Number(amount)||0,0,100),count=Math.round(density*100/45),mod=(v,m)=>((v%m)+m)%m;
@@ -142,6 +170,12 @@ function drawType(ctx, s, text, time, span, ln = {}, bassScale = 1) {
     fs = Math.min(fs, fs * W * .82 / Math.max(1, h.measureText(text).width));
     let font = `${s.weight} ${fs}px ${fam}`;
     h.font = font;
+    if (s.experimental !== 'none' || s.orientation === 'vertical') {
+  const w = Math.min(h.measureText(text).width, W * .9);
+  if (s.align === 'left') x += w / 2;
+  else if (s.align === 'right') x -= w / 2;
+  x = clamp(x, w / 2 + 20, W - w / 2 - 20);
+}
     let et = s.entrance === 'none' ? 0 : s.enterTime, xt = s.exit === 'none' ? 0 : s.exitTime, ratio = Math.min(1, span / Math.max(.001, et + xt));
     et *= ratio;
     xt *= ratio;

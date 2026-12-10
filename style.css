@@ -16,7 +16,7 @@
      4. 인덱스 탭
      5. 설정 화면 (음악 · 가사)
      6. 스튜디오 (패널 · 프리뷰 · 타임라인 · 하단 바)
-     7. 완성본 재생 화면
+     7. 미리보기 화면
      8. 폼 요소 · 버튼
      9. 검색 결과 · YouTube 플레이어
     10. 모션
@@ -79,9 +79,66 @@
   font-style: normal;
   font-display: swap;
 }
+/* ↓ 새로 추가한 폰트 (모두 상업용 무료 · 웹 임베딩 가능, 출처: 눈누/넥슨) */
 @font-face {
-  font-family: 'Gmarket Sans';
-  src: url('assets/fonts/GmarketSansTTFBold.ttf') format('truetype');
+  font-family: '떡상체';            /* 디셋 · 눈누 */
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@font-344/font-344/%EB%96%A1%EC%83%81%EC%B2%B4.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HS활공굴림';        /* 토끼네활자공장 · 눈누 */
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611111643@hs/hs/HSHwalgongGulim-SemiLight.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HS활공굴림';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611111643@hs/hs/HSHwalgongGulim-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HS활공굴림';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611111643@hs/hs/HSHwalgongGulim-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HS활공굴림';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611111643@hs/hs/HSHwalgongGulim-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '어비 베이비체';      /* 어비폰트 · 눈누 */
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_five@.2.0/UhBeebaby.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '배민 꾸불림체';      /* 우아한형제들 · 눈누 */
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/BMkkubulimTTF-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '던파 연단된 칼날';   /* 넥슨(네오플) 공식 웹폰트 */
+  src: url('https://cdn.df.nexon.com/img/common/font/DNFForgedBlade-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '던파 연단된 칼날';
+  src: url('https://cdn.df.nexon.com/img/common/font/DNFForgedBlade-Bold.otf') format('opentype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -1379,7 +1436,7 @@ body[data-playing="true"] .np-eq i {
 }
 
 /* =========================================================
-   7. 완성본 재생 화면
+   7. 미리보기 화면
    ========================================================= */
 
 #playScreen {
@@ -1424,7 +1481,7 @@ body[data-playing="true"] .np-eq i {
 #playStageHost {
   flex: none;
   align-self: center;
-  width: min(100%, calc((100dvh - 274px) * 16 / 9 + 24px));
+  width: min(100%, calc((100dvh - 330px) * 16 / 9 + 24px));
   min-width: 280px;
   padding: 12px;
   border-radius: var(--radius-xl);
@@ -1465,6 +1522,38 @@ body[data-playing="true"] .np-eq i {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+}
+
+/* 미리보기 전용 재생 바 */
+#playBar {
+  flex: none;
+  align-self: center;
+  width: min(100%, calc((100dvh - 330px) * 16 / 9 + 24px));
+  min-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-radius: var(--radius-lg);
+  background: rgba(242, 238, 232, .06);
+  border: 1px solid var(--line);
+}
+
+#playToggle {
+  flex: none;
+  min-width: 76px;
+}
+
+#playTime {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+#playSeek {
+  flex: 1;
+  min-width: 60px;
 }
 
 #playNote {
@@ -2426,7 +2515,7 @@ button.rippling::after {
 .th-type { background: #e9e5dc; }
 .th-type > b {
   color: #242520;
-  font-family: 'Black Han Sans', sans-serif;
+  font-family: '떡상체', sans-serif;
   font-size: 21cqw;
   transform: scale(1.04, 1.6);
 }
@@ -2480,7 +2569,7 @@ button.rippling::after {
   align-self: end;
   margin-bottom: 9cqh;
   color: #9EADB8;
-  font-family: 'Do Hyeon', sans-serif;
+  font-family: 'HS활공굴림', sans-serif;
   text-shadow: 0 0 2.5cqw rgba(158, 173, 184, .65), 0 1px 3px rgba(0, 0, 0, .6);
 }
 
@@ -2496,7 +2585,7 @@ button.rippling::after {
 }
 .th-disco > b {
   color: #D6A0AA;
-  font-family: 'Black Han Sans', sans-serif;
+  font-family: '어비 베이비체', sans-serif;
   font-size: 17cqw;
   text-shadow: 0 0 2cqw #D6A0AA, 0 0 6cqw rgba(214, 160, 170, .75);
 }
@@ -2536,6 +2625,22 @@ button.rippling::after {
   font-family: 'Black Han Sans', sans-serif;
   font-size: 23cqw;
   text-shadow: 1.2cqw 0 0 rgba(214, 160, 170, .9), -1.2cqw 0 0 rgba(158, 173, 184, .8);
+}
+
+/* 새벽 감성 : 흐려진 도시 불빛(보케) + 옅은 글자 */
+.th-dawn {
+  background:
+    radial-gradient(circle at 20% 70%, rgba(255,196,120,.45) 0, transparent 22%),
+    radial-gradient(circle at 70% 60%, rgba(255,140,170,.4) 0, transparent 26%),
+    radial-gradient(circle at 85% 85%, rgba(150,190,255,.4) 0, transparent 20%),
+    linear-gradient(#0b1230, #26305e 70%, #3a2f5c);
+}
+.th-dawn > b {
+  color: #e8edff;
+  font-family: 'HS활공굴림', sans-serif;
+  font-weight: 300;
+  letter-spacing: .08em;
+  text-shadow: 0 0 2.5cqw rgba(190,205,255,.8);
 }
 
 /* 이름을 모르는 새 테마 */

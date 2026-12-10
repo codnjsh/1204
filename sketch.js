@@ -49,7 +49,6 @@ const SAMPLE_LYRICS = finalizeLyrics([
 const FONTS = [
   { name: 'IBM Plex Sans KR', label: 'IBM Plex Sans KR (기본 고딕)', weights: [400, 500, 700] },
   { name: 'Black Han Sans', label: '검은고딕 (굵고 강하게)', weights: [400] },
-  { name: 'Do Hyeon', label: '도현 (깔끔한 레트로)', weights: [400] },
   { name: 'Jua', label: '주아 (둥글고 귀엽게)', weights: [400] },
   { name: 'Hi Melody', label: '하이멜로디 (손글씨)', weights: [400] },
   { name: 'Nanum Pen Script', label: '나눔펜 (펜글씨)', weights: [400] },
@@ -57,10 +56,15 @@ const FONTS = [
   { name: 'Gasoek One', label: 'Gasoek One', weights: [400] },
   { name: '느좋체', label: '느좋체', weights: [400, 700] },
   { name: '둥근모꼴', label: '둥근모꼴', weights: [400] },
-  { name: '페이퍼로지', label: '페이퍼로지', weights: [700] },
+  { name: '페이퍼로지', label: '페이퍼로지 (기본 고딕)', weights: [700] },
   { name: '나눔명조', label: '나눔명조', weights: [400] },
   { name: 'Bagel Fat One', label: 'Bagel Fat One', weights: [400] },
-  { name: 'Gmarket Sans', label: 'Gmarket Sans', weights: [700] }
+  // ↓ 새로 추가 (웹폰트는 style.css 맨 위 @font-face에서 불러와요)
+  { name: '떡상체', label: '떡상체 (크고 유쾌한 썸네일체)', weights: [400] },
+  { name: 'HS활공굴림', label: 'HS활공굴림 (산뜻한 정사각 고딕)', weights: [300, 400, 500, 700] },
+  { name: '어비 베이비체', label: '어비 베이비체 (귀여운 손글씨)', weights: [400] },
+  { name: '배민 꾸불림체', label: '배민 꾸불림체 (꾸불꾸불 손글씨)', weights: [400] },
+  { name: '던파 연단된 칼날', label: '던파 연단된 칼날 (게임·메탈)', weights: [500, 700] }
 ];
 
 const DEFAULT_PALETTE = ['#9EADB8', '#A99BAF', '#D6A0AA', '#F2EEE8', '#25252A'];
@@ -70,7 +74,7 @@ const THEMES = {
   hangang: {
     name: '한강 야경 발라드',
     desc: '도시 야경 + 파란 글로우, 가사가 천천히 들어와요.',
-    bg: 'night', font: 'Do Hyeon', color: '#9EADB8', motion: 'none',
+    bg: 'night', font: 'HS활공굴림', color: '#9EADB8', motion: 'none',
     speed: 3, intensity: 35, size: 52, align: 'center', posX: 50,
     posY: 72, display: 'whole', showNext: false
   },
@@ -102,7 +106,7 @@ const THEMES = {
 // 이 객체의 키 = index.html 입력창의 id. 입력을 바꾸면 자동으로 여기에 반영돼요.
 const S = {
   bg: 'night', bgColor: '#2a2840', palette: null,
-  font: 'Do Hyeon', color: '#9EADB8', size: 52, align: 'center',
+  font: 'IBM Plex Sans KR', color: '#9EADB8', size: 52, align: 'center',
   posX: 50, posY: 70,
   display: 'whole', showNext: false,
   motion: 'none', speed: 3, intensity: 35,
@@ -111,7 +115,7 @@ const S = {
   lyricOffset: 0 // 가사 싱크 보정(초). + 이면 가사가 더 빨리 나와요
 };
 
-Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:100,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'stretch',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null,snow:false,snowAmount:0});
+Object.assign(S, {bg:'solid',bgColor:'#e9e5dc',bg2:'#c0a9d2',bg3:'#dfa3b9',font:'IBM Plex Sans KR',color:'#242520',accent:'#8e496b',weight:700,size:100,posX:50,posY:50,textEffect:'solid',stroke:2,letterSpacing:0,orientation:'horizontal',entrance:'fade',exit:'fade',experimental:'none',speed:1,intensity:60,copies:5,slices:90,spacing:12,motionSeconds:0,enterTime:.65,exitTime:.45,bgSpeed:.6,imageEffect:'none',imageMotion:'none',imageStrength:100,imageZoom:100,imageX:50,imageY:50,imageId:null,snow:false,snowAmount:0});
 let lyrics = SAMPLE_LYRICS; // 현재 가사 [{at, text}]
 let customLyrics = false;   // LRC로 바꿨는지
 let t = 0;                  // 재생 위치(초)
@@ -1418,6 +1422,16 @@ function updateBar() {
   const D = duration();
   if (!seeking) $('seek').value = Math.round(t / D * 1000);
   $('timeLabel').textContent = fmt(t) + ' / ' + fmt(D);
+  // 미리보기 화면 재생 바
+  const ps = $('playSeek');
+  if (ps && !seeking) ps.value = Math.round(t / D * 1000);
+  const pt = $('playTime');
+  if (pt) { const lbl = fmt(t) + ' / ' + fmt(D); if (pt.textContent !== lbl) pt.textContent = lbl; }
+  const tg = $('playToggle');
+  if (tg) { const lbl = playing ? '일시정지' : '재생'; if (tg.textContent !== lbl) tg.textContent = lbl; }
+  const here = $('exportScope')?.querySelector('option[value="here"]');
+  const hereLabel = '지금 위치부터 끝까지 (' + fmt(t) + ')';
+  if (here && here.textContent !== hereLabel) here.textContent = hereLabel;
 }
 
 function clamp01(v) {
@@ -1435,7 +1449,7 @@ function fmt(seconds) {
 }
 // Asset expansion UI is initialized independently of the canvas.
 Studio.init();
-// ---------- Flow (편집 화면 <-> 완성본 재생 화면) ----------
+// ---------- Flow (편집 화면 <-> 미리보기 화면) ----------
 function moveCanvasTo(targetId) {
   const host = $(targetId);
   const canvasEl = document.querySelector('#app canvas');
@@ -1450,7 +1464,7 @@ function enterPlayMode() {
   setHidden('editorScreen', true);
   setHidden('playScreen', false);
 
-  // p5 캔버스를 완성본 재생 영역으로 이동
+  // p5 캔버스를 미리보기 영역으로 이동
   moveCanvasTo('playStageHost');
 
   // YouTube 재생 중일 때만 정책 안내 문구 표시
@@ -1489,7 +1503,19 @@ function initFlow() {
     moveCanvasTo('stage');
   });
 
-  // 완성본 재생 화면의 '처음부터' 버튼
+  // 미리보기 화면 재생 바: 재생/일시정지는 기존 재생 버튼을 대신 눌러요, 진행 바는 기존 탐색과 같은 방식
+  on('playToggle', 'click', function () { const pb = $('playBtn'); if (pb) pb.click(); });
+  on('playSeek', 'pointerdown', function () { seeking = true; });
+  on('playSeek', 'pointerup', function () { seeking = false; });
+  on('playSeek', 'pointercancel', function () { seeking = false; });
+  on('playSeek', 'input', function () {
+    const D = duration();
+    t = Number($('playSeek').value) / 1000 * D;
+    if (audioSource === 'youtube' && ytPlayer && ytReady) ytPlayer.seekTo(t, true);
+    if (audioSource === 'local' && audio) audio.currentTime = t;
+  });
+
+  // 미리보기 화면의 '처음부터' 버튼
   on('replayBtn', 'click', function () {
     restart();
     if (!playing) {
@@ -1503,7 +1529,7 @@ function initFlow() {
     }
   });
 
-  // 완성본 재생 화면의 '전체화면' 버튼
+  // 미리보기 화면의 '전체화면' 버튼
   on('fsBtn', 'click', function () {
     const target = $('playStageHost') || $('playScreen');
     if (!target) return;
@@ -1514,335 +1540,240 @@ function initFlow() {
     }
   });
 }
-// ---------- 11. 전체 영상 녹화 및 다운로드 ----------
-let mediaRecorder = null;
-let recordedChunks = [];
-let isRecordingVideo = false;
-let audioStreamDest = null;
+// ---------- 11. 영상 저장 (곡 전체 · 문장 구간 하나로 통일) ----------
+// 영상 저장은 '내보내기' 탭의 버튼(#recordVideo) 한 곳에서만 해요. (미리보기 화면은 감상용 + '저장하러 가기' 버튼)
+// · 범위: '녹화 범위' = 지금 위치부터 끝까지(기본) / 곡 전체 / 문장 구간
+// · 소리: 로컬 음원 = 원음 그대로 / YouTube = 탭 오디오 캡처 / 샘플 = 소리 없음(화면만)
+// · 시작 위치로 옮겨서 재생 → 끝 문장이 끝나면(또는 곡이 끝나면) 자동으로 멈추고 저장해요.
+let rec = null;          // 녹화 중인 상태 묶음
+let recStarting = false; // 준비 중(권한 창 · 재생 대기)
 
-function getAudioTrack() {
-  // 업로드한 로컬 음원(MP3/WAV)일 때만 오디오 트랙을 추출
-  if (audioSource === 'local' && audio && audioCtx) {
-    try {
-      if (!audioStreamDest) {
-        audioStreamDest = audioCtx.createMediaStreamDestination();
-        audioCtx.destination.disconnect?.();
-      }
-      const src = audioCtx.createMediaElementSource(audio);
-      src.connect(audioStreamDest);
-      src.connect(audioCtx.destination);
-      return audioStreamDest.stream.getAudioTracks()[0] || null;
-    } catch (e) {
-      return null;
+function setExportStatus(msg) {
+  ['exportStatus'].forEach(id => { const el = $(id); if (el) el.textContent = msg; });
+}
+
+function setRecordButtons(state) { // 'idle' | 'starting' | 'recording'
+  ['recordVideo'].forEach(id => {
+    const b = $(id);
+    if (!b) return;
+    b.disabled = state === 'starting';
+    b.textContent = state === 'recording' ? '■ 녹화 중지·저장' : state === 'starting' ? '준비 중…' : '● 영상+소리 저장';
+  });
+}
+
+function chooseRecordingMimeType() {
+  if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  return ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find(type => MediaRecorder.isTypeSupported(type)) || '';
+}
+
+// 가사 시간 → 재생 시간 (가사 싱크 보정을 거꾸로 빼요)
+function lyricToPlayback(at) {
+  let off = S.lyricOffset || 0;
+  if (audioSource === 'youtube' && selectedVideoId && typeof YouTubeLyricSync !== 'undefined') {
+    off += YouTubeLyricSync.getOffset(selectedVideoId);
+  }
+  return Math.max(0, Math.min(duration(), at - off));
+}
+
+// 지금 고른 녹화 범위 → {start, end, label, suffix}
+function exportRange() {
+  const D = duration();
+  const mode = $('exportScope')?.value || 'here';
+  if (mode === 'here') {                                   // 진행 바로 잡아 둔 위치부터 곡 끝까지
+    const s = t >= D - 0.5 ? 0 : Math.max(0, t);           // 이미 끝에 있으면 처음부터
+    return { start: s, end: D, label: fmt(s) + '부터 끝까지', suffix: s > 0.5 ? '_from-' + fmt(s).replace(':', 'm') + 's' : '' };
+  }
+  if (mode !== 'range' || !lyrics.length) {
+    return { start: 0, end: D, label: '곡 전체', suffix: '' };
+  }
+  const a = +$('exportStart').value || 0, b = +$('exportEnd').value || 0;
+  const lo = Math.max(0, Math.min(a, b)), hi = Math.min(lyrics.length - 1, Math.max(a, b));
+  const start = lyricToPlayback(lyrics[lo].at);
+  const end = hi + 1 < lyrics.length ? lyricToPlayback(lyrics[hi + 1].at) : D;
+  return { start, end: Math.max(start + 0.5, end), label: (lo + 1) + '~' + (hi + 1) + '번 문장', suffix: '_' + (lo + 1) + '-' + (hi + 1) };
+}
+
+// 녹화 범위 칸 채우기 (가사가 바뀌면 다시 채워요)
+function fillExportRange() {
+  const s = $('exportStart'), e = $('exportEnd');
+  if (!s || !e) return;
+  const keepS = s.value, keepE = e.value;
+  const opts = () => lyrics.map((l, i) => new Option(fmt(l.at) + ' · ' + (l.text || '(간주)'), i));
+  s.replaceChildren(...opts());
+  e.replaceChildren(...opts());
+  s.value = keepS && +keepS < lyrics.length ? keepS : '0';
+  e.value = keepE && +keepE < lyrics.length ? keepE : String(lyrics.length - 1);
+}
+
+function syncExportScope() {
+  const range = $('exportScope')?.value === 'range';
+  setHidden('exportRange', !range);
+  if (!range) return;
+  // 처음 열 때: 스튜디오 '편집 범위'에 고른 구간이 있으면 그대로 가져와요
+  const sc = $('scope')?.value;
+  if (sc === 'range') {
+    const a = +$('rangeStart').value, b = +$('rangeEnd').value;
+    $('exportStart').value = String(Math.min(a, b));
+    $('exportEnd').value = String(Math.max(a, b));
+  } else if (sc === 'line') {
+    $('exportStart').value = $('segment').value || '0';
+    $('exportEnd').value = $('segment').value || '0';
+  }
+}
+
+function seekPlayback(sec) {
+  t = sec;
+  if (audioSource === 'youtube' && ytPlayer && ytReady) ytPlayer.seekTo(sec, true);
+  if (audioSource === 'local' && audio) audio.currentTime = sec;
+}
+
+function waitFor(check, ms) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      if (check()) { clearInterval(id); resolve(true); }
+      else if (performance.now() - t0 > ms) { clearInterval(id); resolve(false); }
+    }, 50);
+  });
+}
+
+async function startExport() {
+  if (rec || recStarting) return;
+  recStarting = true;
+  setRecordButtons('starting');
+  let displayStream = null, audioDest = null, canvasStream = null;
+
+  try {
+    if (typeof MediaRecorder === 'undefined') throw new Error('이 브라우저는 영상 녹화를 지원하지 않아요. Chrome을 써 주세요.');
+    const canvasEl = document.querySelector('#app canvas');
+    if (!canvasEl || typeof canvasEl.captureStream !== 'function') throw new Error('캔버스 녹화를 지원하지 않는 브라우저예요.');
+    if (audioSource === 'youtube' && (!ytPlayer || !ytReady || !selectedVideoId)) throw new Error('YouTube 곡이 아직 준비되지 않았어요.');
+
+    const range = exportRange();
+    Studio.pause();
+
+    // 1) 소리 준비
+    let audioTrack = null;
+    if (audioSource === 'local' && audio && audioCtx && audioMediaSourceNode) {
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      audioDest = audioCtx.createMediaStreamDestination();
+      audioMediaSourceNode.connect(audioDest);              // 원음 그대로 한 갈래 더
+      audioTrack = audioDest.stream.getAudioTracks()[0] || null;
+    } else if (audioSource === 'youtube') {
+      if (!navigator.mediaDevices?.getDisplayMedia) throw new Error('이 브라우저는 탭 오디오 캡처를 지원하지 않아요.');
+      setExportStatus("공유 창에서 '이 탭'을 고르고 '탭 오디오 공유'를 켜 주세요.");
+      // 필요한 건 탭 소리뿐 → 화면은 작고 느리게(CPU ↓ 소리 끊김 ↓), 음악을 뭉개는 오디오 후처리는 꺼요
+      displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { ideal: 320 }, height: { ideal: 180 }, frameRate: { ideal: 1, max: 5 } },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000, suppressLocalAudioPlayback: false },
+        preferCurrentTab: true
+      });
+      const surface = displayStream.getVideoTracks()[0]?.getSettings?.().displaySurface;
+      if (surface && surface !== 'browser') throw new Error("화면 전체 말고 '이 탭'을 골라 주세요.");
+      audioTrack = displayStream.getAudioTracks()[0] || null;
+      if (!audioTrack) throw new Error("탭 오디오가 꺼져 있어요. 공유 창에서 '탭 오디오 공유'를 켜 주세요.");
     }
+    // 샘플 모드: audioTrack 없음 → 화면만
+
+    // 2) 시작 위치로 옮기고 재생 → 실제로 재생되기 시작하면 녹화 시작
+    seekPlayback(range.start);
+    if (audioSource === 'local' && audio) {
+      await audio.play();
+    } else if (audioSource === 'youtube') {
+      ytPlayer.playVideo();
+      const ok = await waitFor(() => ytPlayer.getPlayerState() === 1, 8000);
+      if (!ok) throw new Error('YouTube 재생이 시작되지 않았어요. 잠시 후 다시 시도해 주세요.');
+    } else {
+      playing = true;
+      $('playBtn').textContent = '일시정지';
+    }
+
+    canvasStream = canvasEl.captureStream(30);
+    const tracks = [...canvasStream.getVideoTracks()];
+    if (audioTrack) tracks.push(audioTrack);
+    const mimeType = chooseRecordingMimeType();
+    if (!mimeType) throw new Error('이 브라우저에서 쓸 수 있는 WebM 형식이 없어요.');
+
+    const chunks = [];
+    const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType, videoBitsPerSecond: 6000000, audioBitsPerSecond: 192000 });
+    recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => finishExport();
+    recorder.onerror = () => stopExport('녹화 중 오류가 났어요.');
+
+    rec = { recorder, chunks, mimeType, range, canvasStream, displayStream, audioDest, watch: 0, wasPlaying: false };
+    displayStream?.getTracks().forEach(tr => { tr.onended = () => stopExport('탭 공유가 끝나서 녹화를 마쳤어요.'); });
+
+    // 3) 끝 지점 감시: 구간 끝에 닿거나 곡이 끝나면 자동 저장
+    rec.watch = setInterval(() => {
+      if (!rec) return;
+      if (playing) rec.wasPlaying = true;
+      const ended = (audioSource === 'local' && audio && audio.ended) ||
+                    (audioSource === 'youtube' && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 0) ||
+                    (rec.wasPlaying && !playing && audioSource === 'sample');
+      if (t >= rec.range.end - 0.02 || ended) stopExport();
+    }, 50);
+
+    recorder.start(1000);
+    recStarting = false;
+    setRecordButtons('recording');
+    setExportStatus('녹화 중 · ' + range.label + ' (' + fmt(range.start) + ' ~ ' + fmt(range.end) + ')' +
+      (audioTrack ? '' : ' · 소리 없이 화면만 녹화돼요') + '. 끝나면 자동으로 저장돼요.');
+  } catch (err) {
+    canvasStream?.getTracks().forEach(tr => tr.stop());
+    displayStream?.getTracks().forEach(tr => { tr.onended = null; tr.stop(); });
+    try { audioDest && audioMediaSourceNode?.disconnect(audioDest); } catch (e) {}
+    rec = null;
+    recStarting = false;
+    setRecordButtons('idle');
+    setExportStatus(err?.name === 'NotAllowedError' || err?.name === 'AbortError'
+      ? '녹화를 취소했어요.'
+      : (err?.message || '녹화를 시작하지 못했어요.'));
   }
-  return null;
 }
 
-function startVideoExport() {
-  if (canvasOnlyRecording || canvasOnlyRecordingStarting) {
-    canvasRecordingStatus('Playback 화면의 영상+음성 녹화가 끝난 뒤 기존 내보내기를 시작해 주세요.');
-    return;
-  }
-  const canvasEl = document.querySelector('#app canvas');
-  if (!canvasEl || typeof MediaRecorder === 'undefined') return;
-
-  const videoStream = canvasEl.captureStream(30);
-  const tracks = [...videoStream.getVideoTracks()];
-
-  const audioTrack = getAudioTrack();
-  if (audioTrack) tracks.push(audioTrack);
-
-  const stream = new MediaStream(tracks);
-  const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-    ? 'video/webm;codecs=vp9'
-    : 'video/webm';
-
-  recordedChunks = [];
-  mediaRecorder = new MediaRecorder(stream, { mimeType });
-
-  mediaRecorder.ondataavailable = function (e) {
-    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-  };
-
-  mediaRecorder.onstop = function () {
-    const blob = new Blob(recordedChunks, { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const baseName = ($('fileName')?.value.trim() || 'mikaraoke-video');
-    a.href = url;
-    a.download = baseName + '.webm';
-    a.click();
-    URL.revokeObjectURL(url);
-
-    isRecordingVideo = false;
-    const btn = $('recordVideo');
-    if (btn) btn.textContent = '전체 영상 녹화·저장';
-  };
-
-  // 처음부터 재생하며 녹화 시작
-  restart();
-  playing = true;
-  if (audioSource === 'local' && audio) audio.play().catch(() => {});
-  if (audioSource === 'youtube' && ytPlayer && ytReady && selectedVideoId) {
-    ytPlayer.playVideo();
-  }
-  const pb = $('playBtn');
-  if (pb) pb.textContent = '일시정지';
-
-  mediaRecorder.start();
-  isRecordingVideo = true;
-
-  const btn = $('recordVideo');
-  if (btn) btn.textContent = '녹화 중… (클릭 시 저장)';
+function stopExport(msg) {
+  if (!rec || rec.stopping) return;
+  rec.stopping = true;
+  if (msg) rec.msg = msg;
+  clearInterval(rec.watch);
+  Studio.pause();                                           // 녹화가 끝나면 재생도 멈춰요
+  setExportStatus('파일을 마무리하는 중이에요…');
+  try { if (rec.recorder.state !== 'inactive') rec.recorder.stop(); else finishExport(); }
+  catch (e) { finishExport(); }
 }
 
-function stopVideoExport() {
-  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-    mediaRecorder.stop();
-  }
+function finishExport() {
+  if (!rec) return;
+  const r = rec;
+  rec = null;
+  clearInterval(r.watch);
+  r.canvasStream?.getTracks().forEach(tr => tr.stop());
+  r.displayStream?.getTracks().forEach(tr => { tr.onended = null; tr.stop(); });
+  try { r.audioDest && audioMediaSourceNode?.disconnect(r.audioDest); } catch (e) {}
+  setRecordButtons('idle');
+
+  const blob = new Blob(r.chunks, { type: r.mimeType });
+  if (!blob.size) { setExportStatus('녹화된 내용이 없어요. 다시 시도해 주세요.'); return; }
+  const base = (($('fileName')?.value || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\.webm$/i, '').trim() || 'mikaraoke');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = base + r.range.suffix + '.webm';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);        // 바로 지우면 다운로드가 실패하는 브라우저가 있어요
+  setExportStatus((r.msg ? r.msg + ' ' : '') + r.range.label + ' 영상을 저장했어요 (' + a.download + ').');
 }
 
 function initVideoExport() {
-  on('recordVideo', 'click', function () {
-    if (!isRecordingVideo) {
-      startVideoExport();
-    } else {
-      stopVideoExport();
-    }
-  });
-
-  on('canvasRecordVideo', 'click', function () {
-    if (canvasOnlyRecordingStarting) return;
-    if (canvasOnlyRecording) stopCanvasOnlyRecording();
-    else startCanvasOnlyRecording();
-  });
-}
-
-// Playback-screen export: canvas video plus the active source's audio track.
-let canvasOnlyRecorder = null;
-let canvasOnlyChunks = [];
-let canvasOnlyRecording = false;
-let canvasOnlyRecordingStarting = false;
-let canvasOnlyFinishing = false;
-let canvasOnlyStream = null;
-let canvasCaptureStream = null;
-let youtubeDisplayStream = null;
-let recordingAudioDestination = null;
-
-function canvasRecordingStatus(message) {
-  const status = $('canvasRecordStatus');
-  if (status) status.textContent = message;
-}
-
-function setCanvasRecordingButton(recording, starting = false) {
-  const button = $('canvasRecordVideo');
-  if (!button) return;
-  button.disabled = starting;
-  button.textContent = recording ? '녹화 중지·저장' : starting ? '오디오 권한 확인 중…' : '영상+음성 저장';
-}
-
-function chooseCanvasRecordingMimeType() {
-  if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
-  const types = [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm'
-  ];
-  return types.find(type => MediaRecorder.isTypeSupported(type)) || '';
-}
-
-function makeCanvasRecordingName() {
-  const raw = ($('fileName')?.value || '').trim();
-  const safe = raw.replace(/[\\/:*?"<>|]/g, '_').replace(/\.webm$/i, '').trim();
-  return (safe || 'mikaraoke-final') + '.webm';
-}
-
-function stopDisplayCaptureTracks() {
-  if (!youtubeDisplayStream) return;
-  youtubeDisplayStream.getTracks().forEach(track => {
-    track.onended = null;
-    if (track.readyState !== 'ended') track.stop();
-  });
-  youtubeDisplayStream = null;
-}
-
-function cleanupCanvasOnlyRecording() {
-  if (canvasOnlyStream) {
-    canvasOnlyStream.getTracks().forEach(track => {
-      track.onended = null;
-      if (track.readyState !== 'ended') track.stop();
-    });
-    canvasOnlyStream = null;
-  }
-  if (canvasCaptureStream) {
-    canvasCaptureStream.getTracks().forEach(track => {
-      track.onended = null;
-      if (track.readyState !== 'ended') track.stop();
-    });
-    canvasCaptureStream = null;
-  }
-  stopDisplayCaptureTracks();
-  if (recordingAudioDestination) {
-    try { audioMediaSourceNode?.disconnect(recordingAudioDestination); } catch (error) {}
-    try { recordingAudioDestination.disconnect(); } catch (error) {}
-    recordingAudioDestination = null;
-  }
-}
-
-function stopCanvasOnlyRecording(message) {
-  if (canvasOnlyFinishing) return;
-  if (message) canvasRecordingStatus(message);
-  if (canvasOnlyRecorder && canvasOnlyRecorder.state !== 'inactive') {
-    canvasOnlyFinishing = true;
-    setCanvasRecordingButton(false, true);
-    canvasRecordingStatus(message ? message + ' 파일을 마무리하고 있습니다…' : '녹화 파일을 마무리하고 있습니다…');
-    try { canvasOnlyRecorder.stop(); }
-    catch (error) { finishCanvasOnlyRecording(error); }
-  }
-}
-
-function finishCanvasOnlyRecording(error) {
-  if (!canvasOnlyRecording && !canvasOnlyRecordingStarting && !canvasOnlyFinishing) return;
-  const mimeType = canvasOnlyRecorder?.mimeType || 'video/webm';
-  const blob = new Blob(canvasOnlyChunks, { type: mimeType });
-  cleanupCanvasOnlyRecording();
-  canvasOnlyRecorder = null;
-  canvasOnlyChunks = [];
-  canvasOnlyRecording = false;
-  canvasOnlyRecordingStarting = false;
-  canvasOnlyFinishing = false;
-  setCanvasRecordingButton(false);
-
-  if (error) {
-    canvasRecordingStatus('녹화를 종료했습니다. 미디어 인코더 오류가 발생했습니다.');
-    return;
-  }
-  if (!blob.size) {
-    canvasRecordingStatus('녹화 데이터가 없습니다. 재생 상태와 브라우저 지원을 확인해 주세요.');
-    return;
-  }
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = makeCanvasRecordingName();
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  canvasRecordingStatus('WebM 녹화 파일 다운로드를 시작했습니다.');
-}
-
-async function startCanvasOnlyRecording() {
-  if (canvasOnlyRecording || canvasOnlyRecordingStarting) return;
-  canvasOnlyRecordingStarting = true;
-  setCanvasRecordingButton(false, true);
-
-  let displayStream = null;
-  try {
-    if (isRecordingVideo || (mediaRecorder && mediaRecorder.state !== 'inactive')) {
-      throw new Error('기존 영상 녹화가 끝난 뒤 새 녹화를 시작해 주세요.');
-    }
-    if (typeof MediaRecorder === 'undefined') {
-      throw new Error('이 브라우저는 MediaRecorder를 지원하지 않습니다.');
-    }
-    const canvasEl = document.querySelector('#app canvas');
-    if (!canvasEl || typeof canvasEl.captureStream !== 'function') {
-      throw new Error('캔버스 녹화를 지원하지 않는 브라우저입니다.');
-    }
-    if (canvasEl.width !== W || canvasEl.height !== H) {
-      throw new Error('캔버스가 960 × 540 크기가 아니어서 녹화를 시작할 수 없습니다.');
-    }
-
-    let audioTrack = null;
-    if (audioSource === 'local') {
-      if (!audio || !audioMediaSourceNode || !audioCtx || audio.paused) {
-        throw new Error('로컬 음원을 재생한 뒤 녹화를 시작해 주세요.');
-      }
-      if (audioCtx.state === 'suspended') await audioCtx.resume();
-      recordingAudioDestination = audioCtx.createMediaStreamDestination();
-      audioMediaSourceNode.connect(recordingAudioDestination);
-      audioTrack = recordingAudioDestination.stream.getAudioTracks()[0] || null;
-      if (!audioTrack) throw new Error('로컬 음성 트랙을 만들 수 없습니다.');
-    } else if (audioSource === 'youtube') {
-      if (!ytPlayer || !ytReady || !selectedVideoId || ytPlayer.getPlayerState() !== 1) {
-        throw new Error('YouTube 영상이 재생 중일 때 녹화를 시작해 주세요.');
-      }
-      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-        throw new Error('이 브라우저는 탭 오디오 공유 캡처를 지원하지 않습니다.');
-      }
-      canvasRecordingStatus('공유 창에서 현재 탭을 선택하고 탭 오디오 공유를 켜 주세요.');
-      displayStream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: true,
-        preferCurrentTab: true
-      });
-      const displayVideoTrack = displayStream.getVideoTracks()[0];
-      if (!displayVideoTrack) throw new Error('화면 공유에서 탭 오디오 캡처를 시작하지 못했습니다.');
-      const displaySurface = displayVideoTrack.getSettings?.().displaySurface;
-      if (displaySurface && displaySurface !== 'browser') {
-        throw new Error('브라우저의 현재 탭을 공유 대상으로 선택해 주세요.');
-      }
-      audioTrack = displayStream.getAudioTracks()[0] || null;
-      if (!audioTrack || audioTrack.readyState !== 'live' || audioTrack.muted) {
-        throw new Error('탭 오디오를 캡처할 수 없습니다. 현재 탭과 오디오 공유를 허용해 주세요.');
-      }
-      youtubeDisplayStream = displayStream;
-      displayStream.getTracks().forEach(track => {
-        track.onended = () => stopCanvasOnlyRecording('탭 공유가 종료되어 녹화를 마칩니다.');
-      });
-    } else {
-      throw new Error('샘플 모드에는 실제 오디오가 없어 영상+음성 녹화를 할 수 없습니다. 로컬 음원이나 YouTube를 재생해 주세요.');
-    }
-
-    canvasCaptureStream = canvasEl.captureStream(30);
-    const videoTrack = canvasCaptureStream.getVideoTracks()[0];
-    if (!videoTrack || !audioTrack) {
-      canvasCaptureStream.getTracks().forEach(track => track.stop());
-      throw new Error('영상 또는 음성 트랙을 준비하지 못했습니다.');
-    }
-    const mimeType = chooseCanvasRecordingMimeType();
-    if (!mimeType) {
-      canvasCaptureStream.getTracks().forEach(track => track.stop());
-      throw new Error('이 브라우저에서 지원되는 WebM 녹화 형식이 없습니다.');
-    }
-
-    canvasOnlyStream = new MediaStream([videoTrack, audioTrack]);
-    canvasOnlyChunks = [];
-    canvasOnlyRecorder = new MediaRecorder(canvasOnlyStream, { mimeType });
-    canvasOnlyRecorder.ondataavailable = event => {
-      if (event.data && event.data.size > 0) canvasOnlyChunks.push(event.data);
-    };
-    canvasOnlyRecorder.onerror = event => {
-      const error = event.error || new Error('MediaRecorder error');
-      try { if (canvasOnlyRecorder.state !== 'inactive') canvasOnlyRecorder.stop(); } catch (stopError) {}
-      finishCanvasOnlyRecording(error);
-    };
-    canvasOnlyRecorder.onstop = () => finishCanvasOnlyRecording();
-
-    canvasOnlyRecorder.start(1000);
-    canvasOnlyRecordingStarting = false;
-    canvasOnlyRecording = true;
-    setCanvasRecordingButton(true);
-    canvasRecordingStatus('녹화 중입니다. 재생 위치와 속도는 변경하지 않습니다.');
-  } catch (error) {
-    if (displayStream && displayStream !== youtubeDisplayStream) {
-      displayStream.getTracks().forEach(track => {
-        track.onended = null;
-        track.stop();
-      });
-    }
-    const message = error?.name === 'NotAllowedError' || error?.name === 'AbortError'
-      ? '녹화 권한이 취소되었습니다. 캔버스는 변경하지 않았습니다.'
-      : (error?.message || '녹화를 시작할 수 없습니다.');
-    canvasOnlyRecordingStarting = false;
-    canvasOnlyRecording = false;
-    canvasOnlyFinishing = false;
-    cleanupCanvasOnlyRecording();
-    canvasOnlyRecorder = null;
-    canvasOnlyChunks = [];
-    setCanvasRecordingButton(false);
-    canvasRecordingStatus(message);
-  }
+  const toggle = () => { if (rec) stopExport(); else startExport(); };
+  on('recordVideo', 'click', toggle);
+  on('goExport', 'click', () => document.querySelector('.mode-btn[data-mode="export"]')?.click());
+  on('exportScope', 'change', syncExportScope);
+  fillExportRange();
+  const seg = $('segment');
+  if (seg) new MutationObserver(fillExportRange).observe(seg, { childList: true }); // 가사가 바뀌면 다시 채워요
+  setRecordButtons('idle');
 }

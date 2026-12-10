@@ -11,7 +11,7 @@
     · Noto Sans KR      : 새로 추가한 '인터페이스(버튼·패널) 전용' 폰트 (style.css의 body에서만 사용)
   -->
   <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+    href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Nanum+Pen+Script&family=Gowun+Batang:wght@700&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Bagel+Fat+One&display=swap">
 
   <link rel="stylesheet" href="style.css">
@@ -237,11 +237,24 @@
               <label>파일 이름 (선택)
                 <input type="text" id="fileName" placeholder="my_lyric_video">
               </label>
+              <label>녹화 범위
+                <select id="exportScope">
+                  <option value="here" selected>지금 위치부터 끝까지 (00:00)</option>
+                  <option value="all">곡 전체 (처음부터)</option>
+                  <option value="range">문장 구간 고르기</option>
+                </select>
+              </label>
+              <div id="exportRange" hidden>
+                <label>시작 문장 <select id="exportStart"></select></label>
+                <label>끝 문장 <select id="exportEnd"></select></label>
+              </div>
               <div class="export-actions">
                 <button id="savePng">현재 장면 PNG 저장</button>
-                <button id="recordVideo">전체 영상 녹화·저장</button>
+                <button id="recordVideo">● 영상+소리 저장</button>
               </div>
-              <p class="hint">영상은 처음부터 재생하면서 녹화돼요. 녹화 중에 버튼을 한 번 더 누르면 저장됩니다.</p>
+              <p id="exportStatus" class="hint" aria-live="polite">버튼을 누르면 고른 위치부터 재생하면서 녹화하고, 끝나면 자동으로 저장돼요. 중간에 버튼을 다시 누르면 거기까지 저장돼요.</p>
+              <p class="hint">📍 시작 위치는 화면 아래 <b>진행 바</b>나 가사 구분선으로 정해 주세요. YouTube 플레이어의 재생바는 만지지 않아도 돼요.</p>
+              <p class="hint">🎵 YouTube 곡은 녹화를 시작할 때 공유 창이 떠요. <b>'이 탭'</b>을 고르고 <b>'탭 오디오 공유'</b>를 켜 주세요. 음질이 가장 좋은 건 MP3/WAV 파일이에요.</p>
             </section>
 
           </aside>
@@ -253,7 +266,7 @@
         <div class="stagehead">
           <span class="stage-title">LIVE PREVIEW</span>
           <span id="segmentLabel"></span>
-          <button class="primary" id="goPlay" type="button">▶ 완성본 재생</button>
+          <button class="primary" id="goPlay" type="button">▶ 미리보기</button>
         </div>
 
         <div id="stage"></div>
@@ -320,21 +333,26 @@
   </div>
 
   <!-- =====================================================
-       3) PLAY SCREEN : 완성본 재생
+       3) PLAY SCREEN : 미리보기
        ===================================================== -->
   <div id="playScreen" hidden>
     <div class="playtop">
       <button id="backStudio">← 스튜디오로</button>
-      <span class="hint">완성본 재생 · 문장마다 편집한 스타일이 적용됩니다</span>
+      <span class="hint">미리보기 화면이에요 · 영상 저장은 '내보내기'에서 해요</span>
       <div class="grp">
         <button id="replayBtn">처음부터</button>
         <button id="fsBtn">전체화면</button>
-        <button id="canvasRecordVideo">영상+음성 저장</button>
+        <button id="goExport">영상 저장하러 가기 →</button>
       </div>
     </div>
-    <p id="canvasRecordStatus" class="hint" role="status" aria-live="polite">현재 재생 위치부터 녹화합니다. YouTube는 현재 탭과 탭 오디오 공유를 선택해야 합니다. 샘플 모드에는 실제 음성이 없습니다.</p>
     <div id="playStageHost"></div>
-    <p id="playNote" class="hint" hidden>YouTube 원본 플레이어는 정책상 화면에 계속 표시됩니다.</p>
+    <!-- 미리보기 전용 재생 바: 원하는 구간으로 바로 이동 (YouTube도 함께 따라와요) -->
+    <div id="playBar">
+      <button id="playToggle" type="button">재생</button>
+      <span id="playTime">00:00 / 00:00</span>
+      <input type="range" id="playSeek" min="0" max="1000" value="0" aria-label="재생 위치">
+    </div>
+    <p id="playNote" class="hint" hidden>위치 이동은 위 재생 바로 하면 YouTube도 함께 따라와요. YouTube 플레이어는 정책상 화면에 계속 보여야 해서 옆에 두었어요.</p>
   </div>
 
 </div>

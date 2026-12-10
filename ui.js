@@ -183,7 +183,7 @@
       var mode = b.dataset.mode;
 
       if (mode === 'music') {
-        if (currentView() === 'play') press('backStudio');   // 완성본 재생 화면이면 먼저 스튜디오로
+        if (currentView() === 'play') press('backStudio');   // 미리보기 화면이면 먼저 스튜디오로
         if (currentView() !== 'setup') press('backSetup');   // 숨겨 둔 '← 음악·가사 변경'
       } else if (mode === 'studio') {
         openStudio();
@@ -743,7 +743,7 @@
   };
   var THUMB_WORDS = {
     clean: '조용한 밤', type: '달려가', dream: '꿈속을 걸어', print: '다시 한 번',
-    hangang: '한강 위로', disco: '밤새 춤춰', tv: '함께 불러요', punk: '소리쳐'
+    hangang: '한강 위로', disco: '밤새 춤춰', tv: '함께 불러요', punk: '소리쳐', dawn: '새벽 세 시'
   };
 
   function themeEntries() {
@@ -755,19 +755,6 @@
         });
       }
     } catch (err) { /* preset registry unavailable: retain existing entries */ }
-    var preset = $('preset');
-    if (preset) {
-      Array.prototype.forEach.call(preset.options, function (o) {
-        if (o.value) list.push({ kind: 'preset', key: o.value, name: o.text });
-      });
-    }
-    try {
-      if (typeof THEMES !== 'undefined') {
-        Object.keys(THEMES).forEach(function (k, i) {
-          list.push({ kind: 'theme', key: k, index: i, name: (THEMES[k] && THEMES[k].name) || k });
-        });
-      }
-    } catch (err) { /* 못 읽으면 빠른 스타일만 보여요 */ }
     return list;
   }
 
@@ -918,24 +905,22 @@
   if (themeList) {
     buildThemeList();
 
-    themeList.addEventListener('click', function (e) {
+        themeList.addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('.theme-item') : null;
       if (!btn) return;
 
       var scopeEl = $('scope');
-      var inRange = !!scopeEl && scopeEl.value === 'range';
-      var sel = selIndex();
-      var saved = (!inRange && customLines.has(sel)) ? Object.assign({}, S) : null; // 누르기 전, 이 문장의 스타일
-      var result = null;
+      var scope = scopeEl ? scopeEl.value : 'line';
+      var kind = btn.dataset.kind;
 
-      if (btn.dataset.kind === 'preset') {
+      if (kind === 'preset') {
         var p = $('preset');
         if (!p) return;
         p.value = btn.dataset.key;
         p.dispatchEvent(new Event('change', { bubbles: true }));
-      } else if (btn.dataset.kind === 'asset-preset') {
-        if (!Studio || !Studio.applyPreset) return;
-        result = Studio.applyPreset(btn.dataset.key, customLines, saved);
+      } else if (kind === 'asset-preset') {
+        if (typeof Studio === 'undefined' || !Studio.applyPreset) return;
+        Studio.applyPreset(btn.dataset.key);
       } else {
         var holder = $('themes');
         var src = holder && holder.children[+btn.dataset.index];
@@ -943,11 +928,17 @@
         src.click();
       }
 
-      if (inRange) customLines.add(sel);            // 여러 문장 편집 중: 기존 방식(현재 문장에만) 그대로
-      else if (btn.dataset.kind !== 'asset-preset') result = applyThemeKeepingEdits(sel, saved);
+      // 예전 방식 테마는 현재 문장에만 들어가요 → 여러 문장·전체 문장이면 '선택 범위에 적용'을 대신 눌러요
+      if (kind !== 'asset-preset' && scope !== 'line') {
+        var apply = $('applyAll');
+        if (apply) apply.click();
+      }
 
-      if (result && result.kept > 0 && $('scopeStatus')) {
-        $('scopeStatus').textContent = result.themed + '개 문장에 테마를 적용하고, 직접 편집한 ' + result.kept + '개 문장은 그대로 뒀어요.';
+      var st = $('scopeStatus');
+      if (st) {
+        st.textContent = scope === 'all' ? '곡 전체에 테마를 적용했어요.'
+          : scope === 'range' ? '선택한 범위에 테마를 적용했어요.'
+          : '현재 문장에만 테마를 적용했어요.';
       }
       ensureLyricFont();
 
@@ -962,9 +953,9 @@
     var scopeHint = $('themeScopeHint');
     if (scopeSel && scopeHint) {
       var syncThemeHint = function () {
-        scopeHint.textContent = scopeSel.value === 'range'
-          ? "'여러 문장' 편집 중에는 현재 문장에만 적용돼요. 범위 전체에 쓰려면 '선택 범위에 적용'을 눌러 주세요."
-          : '선택한 테마는 곡 전체에 적용돼요. 직접 편집한 문장은 그대로 유지돼요.';
+        scopeHint.textContent = scopeSel.value === 'all' ? '선택한 테마가 곡 전체에 적용돼요.'
+          : scopeSel.value === 'range' ? '선택한 테마가 고른 범위에만 적용돼요.'
+          : '선택한 테마가 현재 문장에만 적용돼요. 여러 문장에 쓰려면 편집 범위를 먼저 바꿔 주세요.';
       };
       scopeSel.addEventListener('change', syncThemeHint);
       syncThemeHint();
@@ -1000,7 +991,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.code !== 'Space' && e.key !== ' ') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (currentView() !== 'editor') return;
+    if (currentView() !== 'editor' && currentView() !== 'play') return;
 
     var t = e.target;
     var tag = t && t.tagName;
