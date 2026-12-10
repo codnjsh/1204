@@ -179,7 +179,16 @@
             <section class="panel" id="panel-theme" hidden>
               <h2>테마</h2>
 
-              <label>빠른 스타일 선택
+              <!-- 추천 테마: '빠른 스타일 선택' + '기존 추천 테마'를 하나로 합친 목록이에요.
+                   항목(썸네일 + 이름)은 ui.js가 채우고, 누르면 아래 숨겨 둔 원래 컨트롤을 대신 눌러 줘요. -->
+              <div class="theme-picker">
+                <div class="theme-picker-title">추천 테마</div>
+                <div id="themeList" class="theme-list" role="listbox" aria-label="추천 테마"></div>
+                <p id="themeScopeHint" class="hint">선택한 테마는 곡 전체에 적용돼요.</p>
+              </div>
+
+              <!-- 팀원 코드가 쓰는 원래 요소(id 그대로). 화면에서는 숨기고 목록이 대신 눌러 줘요. -->
+              <div id="themeLegacy" hidden>
                 <select id="preset">
                   <option value="">선택 후 자유롭게 수정</option>
                   <option value="clean">미니멀</option>
@@ -187,13 +196,9 @@
                   <option value="dream">몽환적 잔상</option>
                   <option value="print">흑백 반복</option>
                 </select>
-              </label>
-
-              <details id="themeSection" open>
-                <summary>기존 추천 테마</summary>
                 <div id="themes"></div>
                 <div id="themeDesc" class="hint"></div>
-              </details>
+              </div>
 
               <details>
                 <summary>대표색 팔레트 · 기존 기능</summary>
