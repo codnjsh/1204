@@ -16,6 +16,7 @@ const Studio = (()=>{
     print:{name:'흑백 반복',font:'Black Han Sans',weight:400,size:96,color:'#f1eee8',textEffect:'solid',stroke:2,entrance:'fade',enterTime:.6,exit:'fade',exitTime:.5,experimental:'fill & outline',copies:5,spacing:6,speed:1.2,bg:'solid',bgColor:'#181918'},
     karaoke:{name:'노래방',font:'Black Han Sans',weight:400,size:64,color:'#ff4fa3',textEffect:'solid',posY:70,entrance:'fade',enterTime:.5,exit:'fade',exitTime:.4,experimental:'none',orientation:'horizontal',letterSpacing:0,align:'center',display:'fill',showNext:true,bg:'gradient',bgColor:'#061a6e',bg2:'#1238b8',bg3:'#3a1a8c'}
   };
+
   const listPresets=()=>Object.entries(presets).map(([key,value])=>({key,name:value.name}));
   const globalKeys=new Set(['palette','lyricOffset']);
   const snap=()=>Object.fromEntries(Object.entries(S).filter(([k])=>!globalKeys.has(k)));
@@ -59,6 +60,9 @@ const Studio = (()=>{
     if(!['whole','fill'].includes(S.display)) S.display='whole';
   }
   // 편집 범위가 '여러 문장' / '전체 문장'이면 그 범위를, '현재 문장'이면 null
+    // 잠긴 문장 (ui.js 하늘색 문장)
+  let isLocked=()=>false;
+  const setLockCheck=fn=>{isLocked=fn;};
   function scopeRange(){
     const sc=$('scope')?.value||'line';
     if(sc==='all')return {lo:0,hi:lyrics.length-1,all:true};
@@ -78,7 +82,7 @@ const Studio = (()=>{
     const changed={};
     for(const k of Object.keys(next))if(prev[k]!==next[k])changed[k]=next[k];
     if(!Object.keys(changed).length)return;
-    for(let i=r.lo;i<=r.hi;i++)if(i!==selected)edits.set(i,{...getStyle(i),...changed});
+    for(let i=r.lo;i<=r.hi;i++)if(i!==selected&&!(r.all&&isLocked(i)))edits.set(i,{...getStyle(i),...changed});
     if(r.all)Object.assign(base,changed);
     if('font' in changed||'weight' in changed)preloadLineFonts();
     const st=$('scopeStatus');
@@ -132,11 +136,11 @@ const Studio = (()=>{
     field(f, 'posY', '세로 위치 (%)', r(10, 90));
     field(f, 'align', '정렬', [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']]);
     field(f, 'orientation', '글자 방향', [['horizontal', '가로쓰기'], ['vertical', '세로쓰기']]);
-    const phases = [['none', 'None'], ['fade', 'Fade'], ['slide up', 'Slide Up'], ['slide side', 'Slide Side'], ['pop', 'Pop'], ['blur', 'Blur'], ['mask', 'Mask'], ['unfold', 'Unfold / Fold'], ['typewriter', 'Typewriter'], ['stagger', 'Stagger'], ['tracking', 'Tracking'], ['compression', 'Compression']];
+    const phases = [['none', '없음'], ['fade', '서서히'], ['slide up', '위로 슬라이드'], ['slide side', '옆으로 슬라이드'], ['pop', '톡 튀어나오기'], ['blur', '흐릿하게'], ['mask', '가림막'], ['unfold', '펼치기 / 접기'], ['typewriter', '타자기'], ['stagger', '한 글자씩 차례로'], ['tracking', '자간 벌리기'], ['compression', '눌렸다 펴지기']];
     field(m, 'entrance', '등장 모션', phases);
     field(m, 'exit', '퇴장 모션', phases);
-    field(m, 'motion', '지속 모션', [['none', 'None'], ['shake', 'Shake'], ['rotate', 'Rotate'], ['pulse', 'Pulse'], ['float', 'Float'], ['bounce', 'Bounce'], ['swing', 'Swing'], ['orbit', 'Orbit'], ['breathing', 'Breathing'], ['flicker','Flicker']]);
-    field(m, 'experimental', '실험적 모션', [['none', 'None'], ['stretch', 'Stretch'], ['echo', 'Echo'], ['warp', 'Warp'], ['slice', 'Slice'], ['mask', 'Mask'], ['word split', 'Word Split'], ['scroll', 'Scroll'], ['character wave', 'Character Wave'], ['cylinder', 'Cylinder'], ['fill & outline', 'Fill & Outline'], ['grid', 'Grid'], ['circular', 'Circular'], ['repetition', 'Repetition'], ['word focus', 'Word Focus'], ['vertical', 'Vertical']]);
+    field(m, 'motion', '지속 모션', [['none', '없음'], ['shake', '흔들림'], ['rotate', '회전'], ['pulse', '두근두근'], ['float', '둥둥 떠다니기'], ['bounce', '통통 튀기'], ['swing', '그네처럼 흔들기'], ['orbit', '빙글빙글 돌기'], ['breathing', '숨쉬기'], ['flicker','깜빡임']]);
+    field(m, 'experimental', '실험적 모션', [['none', '없음'], ['stretch', '늘이기'], ['echo', '잔상'], ['warp', '일렁임'], ['slice', '조각내기'], ['mask', '가림막'], ['word split', '단어 쪼개기'], ['scroll', '흘러가기'], ['character wave', '글자 물결'], ['cylinder', '원통 회전'], ['fill & outline', '채움 + 외곽선'], ['grid', '격자'], ['circular', '원형 배치'], ['repetition', '반복'], ['word focus', '단어 강조'], ['vertical', '세로 배치']]);
     let ma = advanced(m, '시간 · 강도 · 세부 설정');
     field(ma, 'enterTime', '등장 시간 (초)', r(.1, 3, .05));
     field(ma, 'exitTime', '퇴장 시간 (초)', r(.1, 3, .05));
@@ -150,7 +154,7 @@ const Studio = (()=>{
     field(ma,'showNext','다음 가사 미리보기',{type:'checkbox'});
     field(ma,'bassOn','저음 반응',{type:'checkbox'});
     field(ma,'bassAmt','저음 반응 강도',r(0,100));
-    field(ma,'viz','비주얼라이저',[['none','None'],['bars','Bars'],['wave','Wave']]);
+    field(ma,'viz','비주얼라이저',[['none','없음'],['bars','막대'],['wave','파형']]);
     field(ma,'vizColor','비주얼라이저 색',col);
     field(ma,'vizSens','비주얼라이저 민감도',r(0,100));
     field(b, 'bg', '배경 종류', [['solid', 'Solid'], ['gradient', 'Gradient'], ['airbrush', 'Airbrush'], ['color flow', 'Color Flow'], ['moire', 'Wave / Moiré'], ['halftone wave', 'Halftone Wave'], ['ribbed light', 'Ribbed Light'], ['light & shadow', 'Light & Shadow'], ['bokeh', 'Bokeh / 빛망울'], ['image', 'Image'], ['night','City Night'], ['led','Neon Glow'], ['tv','CRT'], ['palette','Palette']]);
@@ -184,7 +188,7 @@ const Studio = (()=>{
   function updateTimeline(){if(!ready)return;const scope=$('scope').value,lo=Math.min(+$('rangeStart').value,+$('rangeEnd').value),hi=Math.max(+$('rangeStart').value,+$('rangeEnd').value);$('segment').value=selected;$('rangeControls').hidden=scope!=='range';$('applyAll').hidden=scope==='line';$('scopeLabel').textContent=scope==='all'?'전체 문장':scope==='range'?`${lo+1}–${hi+1}번 문장`:'현재 문장';$('segmentLabel').textContent=`${selected+1} / ${lyrics.length}`;for(const el of $('timeline').children){const i=+el.dataset.index;el.classList.toggle('active',i===selected);el.classList.toggle('inrange',scope==='all'||scope==='range'&&i>=lo&&i<=hi);}}
   function follow(i){if(!ready||i===lastLine)return;lastLine=i;if(i>=0&&i!==selected)select(i,false);}
   function applyTheme(th){pause();Object.assign(S,defaults,th,{speed:Math.min(3,(th.speed||3)/3),experimental:'none',textEffect:'solid',orientation:'horizontal',letterSpacing:0,entrance:th.display==='fill'?'none':th.display==='fade'?'fade':'none',exit:'none'});normalize();}
-  function applyPreset(key){
+    function applyPreset(key){
     const preset=presets[key];if(!preset)return null;
     pause();
     const settings={...preset};delete settings.name;
@@ -198,12 +202,11 @@ const Studio = (()=>{
     let lo=selected,hi=selected;
     if(scope==='all'){lo=0;hi=lyrics.length-1;}
     else if(scope==='range'){const a=+$('rangeStart').value,b=+$('rangeEnd').value;lo=Math.min(a,b);hi=Math.max(a,b);}
-    for(let i=lo;i<=hi;i++)edits.set(i,{...applied});
+        for(let i=lo;i<=hi;i++)if(!(scope==='all'&&isLocked(i)))edits.set(i,{...applied});
     if(scope==='all')base={...applied};
 
     // 보고 있는 문장이 범위 밖이면, 그 문장은 원래 스타일로 되돌려요
-    if(selected<lo||selected>hi)Object.assign(S,getStyle(selected));
-
+    Object.assign(S,getStyle(selected));
     syncUI();refresh();updateTimeline();
     preloadLineFonts();
     return {themed:hi-lo+1};
@@ -238,10 +241,10 @@ const Studio = (()=>{
     $('preset').onchange=e=>{pause();const presets={clean:{experimental:'none',textEffect:'solid',bg:'solid',font:'IBM Plex Sans KR',weight:700,color:'#242520',bgColor:'#e9e5dc',motion:'none'},type:{experimental:'stretch',textEffect:'solid',bg:'solid',font:'Black Han Sans',color:'#242520',bgColor:'#e9e5dc',motion:'none'},dream:{experimental:'echo',textEffect:'solid',bg:'airbrush',font:'Gowun Batang',color:'#fff3ef',bgColor:'#45466d',bg2:'#9b779b',bg3:'#d9a1a4',motion:'float',intensity:35,copies:4,spacing:8},print:{experimental:'fill & outline',textEffect:'solid',bg:'solid',font:'Black Han Sans',color:'#f1eee8',bgColor:'#181918',motion:'none',copies:4,spacing:14}};if(presets[e.target.value]){Object.assign(S,defaults,presets[e.target.value],{display:'whole',showNext:false});syncUI();}e.target.value='';};
     function screen(editor){$('setupScreen').hidden=editor;$('editorScreen').hidden=!editor;$('playerDock').hidden=audioSource!=='youtube';}
     $('enterEditor').onclick=()=>{screen(true);if(!playing)select(Math.max(0,currentLine().idx));};$('backSetup').onclick=()=>screen(false);
-    $('sampleBtn').onclick=()=>{pause();pendingVideoId=null;if(audio)releaseAudio();audioSource='sample';updateYouTubeSyncControl();lyrics=SAMPLE_LYRICS;customLyrics=false;t=0;resetLyrics();screen(true);select(0);};
+    
     $('ytDirect').onclick=()=>{const raw=$('ytUrl').value.trim();let id=raw;try{const u=new URL(raw);if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.split('/')[2];else id='';}catch(e){}if(!/^[\w-]{11}$/.test(id)){setYt('올바른 YouTube 링크 또는 영상 ID를 입력해 주세요.');return;}selectYouTubeVideo(id,id);};
     $('ytKey').addEventListener('input',()=>{$('keyHint').textContent='현재 탭에서만 사용하는 키입니다. 저장하지 않습니다.';});
     loadFontFaces();
   }
-  return {init,normalize,commit,refresh,resetLyrics,follow,render,applyTheme,applyPreset,pause,listPresets,loadFontFaces,updateYouTubeSyncControl};
+  return {init,normalize,commit,refresh,resetLyrics,follow,render,applyTheme,applyPreset,pause,listPresets,loadFontFaces,updateYouTubeSyncControl,setLockCheck};
 })();

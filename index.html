@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="style.css">
   <!-- [시작 화면] 시작 화면 · 가운데 로고 스타일은 style.css와 따로 intro.css에 모아뒀어요 -->
   <link rel="stylesheet" href="intro.css">
+  <link rel="stylesheet" href="tour.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 </head>
@@ -71,6 +72,7 @@
       <button type="button" class="mode-btn" data-mode="music">음악 선택</button>
       <button type="button" class="mode-btn" data-mode="studio">스튜디오</button>
       <button type="button" class="mode-btn" data-mode="export">내보내기</button>
+      <button type="button" id="tourHelp">튜토리얼 보기</button>
     </nav>
   </header>
 
@@ -161,7 +163,7 @@
         </div>
 
         <div class="setupActions">
-          <button id="sampleBtn">샘플로 테스트</button>
+          
           <button class="primary" id="enterEditor">편집 화면으로 →</button>
         </div>
       </div>
@@ -408,5 +410,6 @@
 <script src="ui.js"></script>
 <!-- [시작 화면] 인트로 모션 (ui.js 다음에 불러와요) -->
 <script src="intro.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>
