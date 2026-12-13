@@ -29,6 +29,8 @@
      · 글자 조각 9장은 같은 크기의 투명 PNG를 겹쳐 쌓은 거예요 (assets/intro/)
      · --ox / --oy : 조각이 톡 튀어나올 때 커지는 중심점(그 글자의 가운데, %)
      · 슬로건 글귀는 아래 .intro-slogan 과 #heroBrand 안 .hero-slogan 두 군데를 같이 바꿔 주세요
+     · 로고가 완성되면 화면을 누를 때까지 머물러요(.intro-hint = '화면을 눌러 시작하기').
+       1분 동안 아무도 안 누르면 네온이 꺼졌다가 다시 켜져요 (움직임은 intro.js 맨 위 안내 참고)
      ===================================================== -->
 <div id="intro" aria-hidden="true">
   <div class="intro-haze"></div>
@@ -46,8 +48,11 @@
       <img class="intro-full" src="assets/intro/logo-full.png" alt="">
     </div>
     <p class="slogan intro-slogan">
-      <span class="en">Your music, your little universe.</span>
-      <span class="ko">나만의 음악 세계</span>
+      <span class="ko">나만의 키네틱 타이포그래피 리릭 비디오 만들기</span>
+    </p>
+    <p class="intro-hint">
+      <span class="en">Press anywhere to start</span>
+      <span class="ko">화면을 눌러 시작하기</span>
     </p>
   </div>
 </div>
@@ -88,8 +93,7 @@
     <div class="hero-brand" id="heroBrand">
       <img class="hero-logo" src="assets/intro/logo-full.png" alt="MiKARAoke">
       <p class="slogan hero-slogan">
-        <span class="en">Your music, your little universe.</span>
-        <span class="ko">나만의 음악 세계</span>
+        <span class="ko">나만의 키네틱 타이포그래피 리릭 비디오 만들기</span>
       </p>
     </div>
 
