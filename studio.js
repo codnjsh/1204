@@ -242,7 +242,7 @@ const Studio = (()=>{
     function screen(editor){$('setupScreen').hidden=editor;$('editorScreen').hidden=!editor;$('playerDock').hidden=audioSource!=='youtube';}
     $('enterEditor').onclick=()=>{screen(true);if(!playing)select(Math.max(0,currentLine().idx));};$('backSetup').onclick=()=>screen(false);
     
-    $('ytDirect').onclick=()=>{const raw=$('ytUrl').value.trim();let id=raw;try{const u=new URL(raw);if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.split('/')[2];else id='';}catch(e){}if(!/^[\w-]{11}$/.test(id)){setYt('올바른 YouTube 링크 또는 영상 ID를 입력해 주세요.');return;}selectYouTubeVideo(id,id);};
+    $('ytDirect').onclick=()=>{const id=window.parseYouTubeVideoId($('ytUrl').value);if(!id){setYt('올바른 YouTube 링크 또는 영상 ID를 입력해 주세요.');return;}selectYouTubeVideo(id,id);};
     $('ytKey').addEventListener('input',()=>{$('keyHint').textContent='현재 탭에서만 사용하는 키입니다. 저장하지 않습니다.';});
     loadFontFaces();
   }
