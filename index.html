@@ -18,6 +18,7 @@
   <!-- [시작 화면] 시작 화면 · 가운데 로고 스타일은 style.css와 따로 intro.css에 모아뒀어요 -->
   <link rel="stylesheet" href="intro.css">
   <link rel="stylesheet" href="tour.css">
+  <link rel="stylesheet" href="extras.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 </head>
@@ -69,7 +70,7 @@
     <div class="brand-lockup">
       <div>
         <h1><img class="brand-logo" src="assets/logo.png" alt="MiKARAoke"></h1>
-        <div class="brand-subtitle">YOUR MUSIC, YOUR LITTLE UNIVERSE</div>
+        <div class="brand-subtitle">나만의 키네틱 타이포그래피 리릭 비디오 만들기</div>
       </div>
     </div>
 
@@ -415,5 +416,11 @@
 <!-- [시작 화면] 인트로 모션 (ui.js 다음에 불러와요) -->
 <script src="intro.js"></script>
 <script src="tour.js"></script>
+<!-- 조작 편의 기능: 처음으로 · 실행 취소 · 방향키 · 가사 적용 안내 -->
+<script src="extras.js"></script>
+<!-- 과제전: 만든 영상을 QR 코드로 휴대폰에 받기 -->
+<script src="qrcode-mini.js"></script>
+<script src="mp4-fix.js"></script>
+<script src="share.js"></script>
 </body>
 </html>

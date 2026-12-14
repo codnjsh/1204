@@ -2475,7 +2475,7 @@ async function startExport() {
     if (!mimeType) throw new Error('이 브라우저에서 쓸 수 있는 영상 저장 형식(MP4/WebM)이 없어요.');
 
     const chunks = [];
-    const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType, videoBitsPerSecond: 6000000, audioBitsPerSecond: 192000 });
+    const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType, videoBitsPerSecond: 3000000, audioBitsPerSecond: 192000 });
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
     recorder.onstop = () => finishExport();
     recorder.onerror = () => stopExport('녹화 중 오류가 났어요.');
@@ -2543,6 +2543,8 @@ function finishExport() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);        // 바로 지우면 다운로드가 실패하는 브라우저가 있어요
+  // [QR 받기] share.js 에 '영상 저장 끝' 신호를 보내요 (영상 파일을 그대로 넘겨줘요)
+  window.dispatchEvent(new CustomEvent('mikaraoke:exported', { detail: { blob: blob, name: a.download, mimeType: r.mimeType } }));
   setExportStatus((r.msg ? r.msg + ' ' : '') + r.range.label + ' 영상을 저장했어요 (' + a.download + ').');
 }
 

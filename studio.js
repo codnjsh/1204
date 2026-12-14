@@ -157,12 +157,12 @@ const Studio = (()=>{
     field(ma,'viz','비주얼라이저',[['none','없음'],['bars','막대'],['wave','파형']]);
     field(ma,'vizColor','비주얼라이저 색',col);
     field(ma,'vizSens','비주얼라이저 민감도',r(0,100));
-    field(b, 'bg', '배경 종류', [['solid', 'Solid'], ['gradient', 'Gradient'], ['airbrush', 'Airbrush'], ['color flow', 'Color Flow'], ['moire', 'Wave / Moiré'], ['halftone wave', 'Halftone Wave'], ['ribbed light', 'Ribbed Light'], ['light & shadow', 'Light & Shadow'], ['bokeh', 'Bokeh / 빛망울'], ['image', 'Image'], ['night','City Night'], ['led','Neon Glow'], ['tv','CRT'], ['palette','Palette']]);
+    field(b, 'bg', '배경 종류', [['solid', '단색'], ['gradient', '그라데이션'], ['airbrush', '에어브러시'], ['color flow', '흐르는 색'], ['moire', '물결 무늬'], ['halftone wave', '망점 물결'], ['ribbed light', '골진 유리'], ['light & shadow', '빛과 그림자'], ['bokeh', '빛망울'], ['image', '이미지'], ['night','도시 야경'], ['led','네온 조명'], ['tv','브라운관'], ['palette','대표색 팔레트']]);
     field(b, 'bgColor', '배경색 1', col);
     field(b, 'bg2', '배경색 2', col);
     field(b, 'bg3', '배경색 3', col);
-    field(b, 'imageEffect', '이미지 효과', [['none', 'Original'], ['monochrome', 'Monochrome'], ['duotone', 'Duotone'], ['threshold', 'Threshold'], ['negative', 'Negative'], ['blur', 'Blur'], ['dither', 'Dither']]);
-    field(b, 'imageMotion', '이미지 모션', [['none', 'None'], ['zoom', 'Zoom'], ['pan', 'Pan'], ['punch', 'Punch Zoom'], ['float', 'Float'], ['shake', 'Shake']]);
+    field(b, 'imageEffect', '이미지 효과', [['none', '원본'], ['monochrome', '흑백'], ['duotone', '두 가지 색'], ['threshold', '강한 흑백 대비'], ['negative', '색 반전'], ['blur', '흐리게'], ['dither', '도트 무늬']]);
+    field(b, 'imageMotion', '이미지 모션', [['none', '없음'], ['zoom', '천천히 확대'], ['pan', '좌우로 이동'], ['punch', '쿵 하고 확대'], ['float', '둥둥 떠다니기'], ['shake', '흔들림']]);
     let ba = advanced(b);
     field(ba, 'bgSpeed', '배경 / 이미지 속도', r(0, 3, .05));
     field(ba, 'imageStrength', '이미지 효과 강도 (%)', r(0, 100));
@@ -246,5 +246,8 @@ const Studio = (()=>{
     $('ytKey').addEventListener('input',()=>{$('keyHint').textContent='현재 탭에서만 사용하는 키입니다. 저장하지 않습니다.';});
     loadFontFaces();
   }
-  return {init,normalize,commit,refresh,resetLyrics,follow,render,applyTheme,applyPreset,pause,listPresets,loadFontFaces,updateYouTubeSyncControl,setLockCheck};
+  // [실행 취소용] 편집 상태 저장 · 되돌리기 (extras.js의 Ctrl+Z가 써요)
+  function exportState(){return {base:JSON.parse(JSON.stringify(base)),edits:JSON.parse(JSON.stringify([...edits])),selected};}
+  function importState(st){if(!st||!ready)return;base=JSON.parse(JSON.stringify(st.base));edits=new Map(JSON.parse(JSON.stringify(st.edits)));selected=Math.max(0,Math.min(lyrics.length-1,st.selected));Object.assign(S,getStyle(selected));syncUI();preloadLineFonts();updateTimeline();}
+  return {init,normalize,commit,refresh,resetLyrics,follow,render,applyTheme,applyPreset,pause,listPresets,loadFontFaces,updateYouTubeSyncControl,setLockCheck,exportState,importState};
 })();
