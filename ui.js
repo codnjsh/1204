@@ -382,7 +382,7 @@
       b.setAttribute('aria-label', (s.i + 1) + '번 구간 ' + fmtTime(s.time) + ' ' + (s.text || '간주'));
       b.classList.toggle('is-active', s.btn.classList.contains('active'));
       b.classList.toggle('in-range', s.btn.classList.contains('inrange'));
-
+      b.classList.toggle('is-edited', !!customLines && customLines.has(s.i));
       var line = document.createElement('i');
       line.className = 'seg-line';
       var tip = document.createElement('span');
@@ -392,6 +392,7 @@
       b.appendChild(tip);
       segMarks.appendChild(b);
     });
+        syncBand();
   }
 
   function scheduleMarks() {
@@ -399,14 +400,68 @@
   }
 
   // 현재 편집 중인 구간 · 편집 범위 표시만 따로 갱신 (다시 그리지 않아요)
-  function syncMarkStates() {
+    function syncMarkStates() {
     if (!segMarks || !timelineBox) return;
     Array.prototype.forEach.call(segMarks.children, function (b) {
       var src = timelineBox.children[+b.dataset.index];
       if (!src) return;
       b.classList.toggle('is-active', src.classList.contains('active'));
       b.classList.toggle('in-range', src.classList.contains('inrange'));
+      b.classList.toggle('is-edited', !!customLines && customLines.has(+b.dataset.index));
     });
+    syncBand();
+    refreshSelText();
+  }
+
+  /* ---------- 4-b-2. 선택 구간 띠 ---------- */
+
+  var segBand = null;
+
+  function drawBand(lo, hi) {
+    if (!seekWrap || !segMarks) return;
+    if (!segBand) {
+      segBand = document.createElement('div');
+      segBand.id = 'segBand';
+      segBand.setAttribute('aria-hidden', 'true');
+      seekWrap.insertBefore(segBand, seekWrap.firstChild);
+    }
+    var marks = segMarks.children;
+    if (lo == null || !marks[lo] || !marks[hi]) { segBand.hidden = true; return; }
+    var x1 = parseFloat(marks[lo].style.getPropertyValue('--x')) || 0;
+    var x2 = marks[hi + 1] ? parseFloat(marks[hi + 1].style.getPropertyValue('--x')) : 100;
+    segBand.style.left = 'calc(8.5px + (100% - 17px) * ' + (x1 / 100) + ')';
+    segBand.style.width = 'calc((100% - 17px) * ' + ((x2 - x1) / 100) + ')';
+    segBand.hidden = false;
+  }
+  var segEdits = null;
+
+  function drawEdits() {
+    if (!seekWrap || !segMarks) return;
+    if (!segEdits) {
+      segEdits = document.createElement('div');
+      segEdits.id = 'segEdits';
+      segEdits.setAttribute('aria-hidden', 'true');
+      seekWrap.insertBefore(segEdits, seekWrap.firstChild);
+    }
+    segEdits.textContent = '';
+    var marks = segMarks.children;
+    Array.prototype.forEach.call(marks, function (b, i) {
+      if (!customLines || !customLines.has(+b.dataset.index)) return;
+      var x1 = parseFloat(b.style.getPropertyValue('--x')) || 0;
+      var x2 = marks[i + 1] ? parseFloat(marks[i + 1].style.getPropertyValue('--x')) : 100;
+      var d = document.createElement('i');
+      d.style.left = 'calc(8.5px + (100% - 17px) * ' + (x1 / 100) + ')';
+      d.style.width = 'calc((100% - 17px) * ' + ((x2 - x1) / 100) + ')';
+      segEdits.appendChild(d);
+    });
+  }
+  function syncBand() {
+    drawEdits();
+    var sc = $('scope');
+    if (!sc || !segMarks || sc.value === 'line') { drawBand(null); return; }
+    if (sc.value === 'all') { drawBand(0, segMarks.children.length - 1); return; }
+    var a = +$('rangeStart').value, b = +$('rangeEnd').value;
+    drawBand(Math.min(a, b), Math.max(a, b));
   }
 
   if (segMarks && timelineBox) {
@@ -496,6 +551,7 @@
       rangeS.value = String(lo);
       rangeE.value = String(hi);
       scopeEl.dispatchEvent(new Event('change'));             // 팀원의 화면 갱신(updateTimeline) 그대로 사용
+            refreshSelText();
       var sel = segSel ? (+segSel.value || 0) : 0;
       if (sel < lo || sel > hi) {                             // 보고 있던 문장이 범위 밖이면 범위의 첫 문장으로
         var first = timelineBox.children[lo];
@@ -562,13 +618,23 @@
       });
       boxEl.dataset.count = hits.length ? hits.length + '개' : '';
       g.hits = hits.map(function (b) { return +b.dataset.index; });
+      if (hits.length) {
+        var plo = Math.min.apply(null, g.hits), phi = Math.max.apply(null, g.hits);
+        drawBand(plo, phi);
+        previewSelText(plo, phi);
+      } else {
+        syncBand();
+      }
     };
-
-    var endBox = function () {
+        var endBox = function () {
       if (boxEl && boxEl.parentNode) boxEl.parentNode.removeChild(boxEl);
       boxEl = null;
       body.classList.remove('is-boxing');
       Array.prototype.forEach.call(segMarks.children, function (b) { b.classList.remove('in-box'); });
+      var rc = $('rangeControls');
+      if (rc && scopeEl) rc.hidden = scopeEl.value !== 'range';
+      syncBand();
+      refreshSelText();
     };
 
     if (seekWrap && seekEl && timeCard) {
@@ -634,9 +700,11 @@
         }
 
         // 눌렀다 떼기만 한 경우
+        if (g.inWrap && !(g.shift || e.shiftKey)) clearRangeSelection();
         if (g.idx >= 0) {
           if (g.shift || e.shiftKey) shiftToggle(g.idx);
           else {
+            if (scopeEl && scopeEl.value === 'all') clearRange();
             var src = timelineBox.children[g.idx];
             if (src) src.click();                               // 팀원의 진행 바 pointerup 처리가 끝난 뒤(버블 단계)에 실행돼요
           }
@@ -668,6 +736,26 @@
     scheduleMarks();
   }
 
+  /* ---------- 4-g. 바깥 클릭 · Esc = 여러 문장 선택 해제 ---------- */
+
+      function clearRangeSelection() {
+    var sc = $('scope');
+    if (!sc || sc.value !== 'range') return;
+    sc.value = 'line';
+    sc.dispatchEvent(new Event('change'));
+    var st = $('scopeStatus');
+    if (st) st.textContent = '선택을 해제했어요. 지금은 현재 문장만 편집해요.';
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || currentView() !== 'editor' || !e.target.closest) return;
+    if (e.target.closest('#sidebar, #tour, #seekWrap, #scope, #rangeControls, #applyAll, #reset, .sectioncard label.inline, #playBtn, #stopBtn')) return;
+    clearRangeSelection();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || currentView() !== 'editor' || body.classList.contains('tour-on')) return;
+    clearRangeSelection();
+  });
   /* ---------- 4-c. 편집 범위 '시작' · '끝': 짧은 글자 ----------
      펼친 목록은 원래대로 '00:04 · 가사 전체'. 닫혀 있을 때만 '00:04 익숙한 반주가'(시간 + 첫 두 단어) */
 
@@ -678,6 +766,8 @@
     var words = rest.trim().split(/\s+/).slice(0, 2).join(' ');
     return (time + ' ' + words).trim();
   }
+
+    var selSyncs = [];
 
   ['rangeStart', 'rangeEnd'].forEach(function (id) {
     var sel = $(id);
@@ -691,8 +781,24 @@
 
     sel.addEventListener('change', sync);
     new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true });
+    selSyncs.push(sync);
     sync();
   });
+
+  function refreshSelText() {
+    (selSyncs || []).forEach(function (f) { f(); });
+  }
+
+  function previewSelText(lo, hi) {
+    var rc = $('rangeControls');
+    if (rc) rc.hidden = false;
+    [['rangeStart', lo], ['rangeEnd', hi]].forEach(function (p) {
+      var sel = $(p[0]);
+      var out = sel && sel.parentElement && sel.parentElement.querySelector('.sel-text');
+      var o = sel && sel.options[p[1]];
+      if (out && o) out.textContent = shortLabel(o.text);
+    });
+  }
 
   /* ---------- 4-d. 배경 '세부 설정': 안에 보이는 항목이 하나도 없으면 접는 칸 자체를 숨겨요 ----------
      studio.js가 배경 종류에 따라 항목마다 hidden 을 켜고 꺼요. 그 값을 '읽기만' 해서
@@ -824,26 +930,43 @@
     try { return (el.id in S) && el.id !== 'lyricOffset' && el.id !== 'palette'; } catch (err) { return false; }
   }
 
+  function markEdited() {
+    var sc = $('scope') ? $('scope').value : 'line';
+    if (sc === 'all') return;
+    var lo = selIndex(), hi = selIndex();
+    if (sc === 'range') {
+      lo = Math.min(+$('rangeStart').value, +$('rangeEnd').value);
+      hi = Math.max(+$('rangeStart').value, +$('rangeEnd').value);
+    }
+    for (var i = lo; i <= hi; i++) customLines.add(i);
+    syncMarkStates();
+  }
+
+  if (typeof Studio !== 'undefined' && Studio.setLockCheck) {
+    Studio.setLockCheck(function (i) { return customLines.has(i); });
+  }                                 
+
   ['input', 'change'].forEach(function (type) {
     document.addEventListener(type, function (e) {
-      if (e.isTrusted && isStyleControl(e.target)) customLines.add(selIndex());
+      if (e.isTrusted && isStyleControl(e.target)) markEdited();
     }, true);
   });
 
-  document.addEventListener('click', function (e) {
+   document.addEventListener('click', function (e) {
     if (!e.isTrusted || !e.target.closest) return;
     var btn = e.target.closest('button');
     if (!btn) return;
-    if (btn.id === 'reset') { customLines.delete(selIndex()); return; }
-    if (btn.id === 'applyPalette' || btn.closest('#swatches')) { customLines.add(selIndex()); return; }
+    if (btn.id === 'reset') { customLines.delete(selIndex()); syncMarkStates(); return; }
+    if (btn.id === 'applyPalette' || btn.closest('#swatches')) { markEdited(); return; }
     if (btn.id === 'applyAll') {
       var sc = $('scope') ? $('scope').value : 'line';
       if (sc === 'all') customLines.clear();
       else if (sc === 'range') {
         var lo = Math.min(+$('rangeStart').value, +$('rangeEnd').value);
         var hi = Math.max(+$('rangeStart').value, +$('rangeEnd').value);
-        for (var i = lo; i <= hi; i++) customLines.add(i);
+        for (var i = lo; i <= hi; i++) customLines.delete(i);
       }
+      syncMarkStates();
     }
   }, true);
 
@@ -933,10 +1056,10 @@
         var apply = $('applyAll');
         if (apply) apply.click();
       }
-
+      markEdited();
       var st = $('scopeStatus');
       if (st) {
-        st.textContent = scope === 'all' ? '곡 전체에 테마를 적용했어요.'
+                st.textContent = scope === 'all' ? (customLines.size ? '곡 전체에 테마를 적용했어요. 하늘색 문장 ' + customLines.size + '개는 그대로 뒀어요.' : '곡 전체에 테마를 적용했어요.')
           : scope === 'range' ? '선택한 범위에 테마를 적용했어요.'
           : '현재 문장에만 테마를 적용했어요.';
       }
@@ -1036,11 +1159,13 @@
     var ytShown = !!dock && !dock.hidden;
     var picked = document.querySelector('#ytResults button.selected');
 
-    if (ytShown) {
+        if (ytShown) {
       var t = picked && picked.querySelector('.video-title');
       var c = picked && picked.querySelector('.video-channel');
-      title = t && t.textContent ? t.textContent : 'YouTube 영상';
-      sub = c && c.textContent ? c.textContent : 'YouTube';
+      var vd = null;
+      try { vd = (typeof ytPlayer !== 'undefined' && ytPlayer && ytPlayer.getVideoData) ? ytPlayer.getVideoData() : null; } catch (err) { vd = null; }
+      title = (vd && vd.title) || (t && t.textContent) || 'YouTube 영상';
+      sub = (vd && vd.author) || (c && c.textContent) || 'YouTube';
     } else {
       var a = $('audioName');
       var m = a && a.textContent.trim().match(/^(.*) · [\d.]+MB$/);
@@ -1128,7 +1253,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { buildMarquee(); });
 
   var npWatch = new MutationObserver(refreshNowPlaying);
-  [$('audioName'), $('ytResults')].forEach(function (el) {
+    [$('audioName'), $('ytResults'), $('youtubeStatus')].forEach(function (el) {
     if (el) {
       npWatch.observe(el, {
         childList: true,

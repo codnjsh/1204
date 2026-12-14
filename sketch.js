@@ -27,8 +27,511 @@ const W = 960, H = 540;
 
 // 카카오에서 보낸 API 쓰시면 됨
 
-const YT_API_KEY = ''; // local only; do not commit a real key
+const YT_API_KEYS = [];
+const YT_KEY_MODE = 'sequential';
+const YT_API_KEY = ''; // temporary legacy fallback; do not commit a real key
 function getYTKey() { return ($('ytKey')?.value.trim() || YT_API_KEY).trim(); }
+
+const YT_DEAD_KEYS_STORAGE = 'ytDeadKeys';
+let ytActiveKeyIndex = 0;
+let ytDeadKeyState = { pacificDate: '', deadIndexes: [] };
+let ytQuotaDeadIndexes = new Set();
+let ytSessionDeadIndexes = new Set();
+
+function ytPacificDate() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const values = {};
+    parts.forEach(function (part) { values[part.type] = part.value; });
+    return values.year + '-' + values.month + '-' + values.day;
+  } catch (err) {
+    return null;
+  }
+}
+
+function ytKeyPoolLength() {
+  const configured = YT_API_KEYS.filter(function (key) {
+    const value = String(key || '').trim();
+    return value && value !== 'Holder';
+  });
+  if (configured.length) return YT_API_KEYS.length;
+  const legacy = getYTKey();
+  return legacy && legacy !== 'Holder' ? 1 : 0;
+}
+
+function ytReadDeadKeys() {
+  const today = ytPacificDate();
+  if (!today) return ytDeadKeyState;
+  let stored = null;
+  let storageAvailable = true;
+  try { stored = JSON.parse(localStorage.getItem(YT_DEAD_KEYS_STORAGE) || 'null'); } catch (err) { storageAvailable = false; }
+
+  if (!storageAvailable) {
+    if (ytDeadKeyState.pacificDate !== today) {
+      ytDeadKeyState = { pacificDate: today, deadIndexes: [] };
+      ytQuotaDeadIndexes = new Set();
+    }
+    return ytDeadKeyState;
+  }
+
+  if (!stored || stored.pacificDate !== today || !Array.isArray(stored.deadIndexes)) {
+    const memoryIndexes = ytDeadKeyState.pacificDate === today ? ytDeadKeyState.deadIndexes : [];
+    ytQuotaDeadIndexes = new Set(memoryIndexes.filter(function (index) {
+      return Number.isInteger(index) && index >= 0 && index < ytKeyPoolLength();
+    }));
+    ytDeadKeyState = { pacificDate: today, deadIndexes: Array.from(ytQuotaDeadIndexes) };
+  } else {
+    let validIndexes = stored.deadIndexes.filter(function (index) {
+      return Number.isInteger(index) && index >= 0 && index < ytKeyPoolLength();
+    });
+    if (ytDeadKeyState.pacificDate === today) {
+      validIndexes = validIndexes.concat(ytDeadKeyState.deadIndexes);
+    }
+    ytQuotaDeadIndexes = new Set(validIndexes);
+    ytDeadKeyState = { pacificDate: today, deadIndexes: Array.from(ytQuotaDeadIndexes) };
+  }
+  try { localStorage.setItem(YT_DEAD_KEYS_STORAGE, JSON.stringify(ytDeadKeyState)); } catch (err) {}
+  return ytDeadKeyState;
+}
+
+function ytMarkQuotaKeyDead(index) {
+  const state = ytReadDeadKeys();
+  ytQuotaDeadIndexes.add(index);
+  state.deadIndexes = Array.from(ytQuotaDeadIndexes);
+  ytDeadKeyState = state;
+  if (ytPacificDate()) {
+    try { localStorage.setItem(YT_DEAD_KEYS_STORAGE, JSON.stringify(state)); } catch (err) {}
+  }
+}
+
+function ytKeyIsDead(index) {
+  ytReadDeadKeys();
+  return ytQuotaDeadIndexes.has(index) || ytSessionDeadIndexes.has(index);
+}
+
+window.ytKeyStatus = function () {
+  const configuredKeys = YT_API_KEYS.map(function (key) { return String(key || '').trim(); })
+    .filter(function (key) { return key && key !== 'Holder'; });
+  if (!configuredKeys.length) {
+    const legacyKey = getYTKey();
+    return legacyKey && legacyKey !== 'Holder'
+      ? [{ index: 0, last4: legacyKey.slice(-4), dead: ytKeyIsDead(0) }]
+      : [];
+  }
+  return YT_API_KEYS.map(function (key, index) {
+    return { index: index, last4: String(key || '').slice(-4), dead: !!String(key || '').trim() && ytKeyIsDead(index) };
+  });
+};
+
+function ytErrorReasons(error) {
+  const reasons = [];
+  (error && Array.isArray(error.errors) ? error.errors : []).forEach(function (item) {
+    if (item && item.reason) reasons.push(String(item.reason).toLowerCase());
+  });
+  (error && Array.isArray(error.details) ? error.details : []).forEach(function (item) {
+    if (item && item.reason) reasons.push(String(item.reason).toLowerCase());
+  });
+  return reasons;
+}
+
+function ytIsQuotaFailure(error) {
+  const quotaReasons = ['quotaexceeded', 'dailylimitexceeded', 'ratelimitexceeded'];
+  return ytErrorReasons(error).some(function (reason) { return quotaReasons.includes(reason); });
+}
+
+function ytIsKeyRelatedFailure(status, error) {
+  const reasons = ytErrorReasons(error);
+  const knownReasons = [
+    'quotaexceeded', 'dailylimitexceeded', 'ratelimitexceeded', 'keyinvalid',
+    'iprefererblocked', 'accessnotconfigured'
+  ];
+  if (reasons.some(function (reason) { return knownReasons.includes(reason); })) return true;
+  const message = String(error && error.message || '').toLowerCase();
+  return status === 403 && /invalid api key|api key not valid|api key is invalid|referer.*(blocked|restricted)|referrer.*(blocked|restricted)|api.*not configured/.test(message);
+}
+
+function ytApiError(status, payload) {
+  const apiError = payload && payload.error || {};
+  const error = new Error(apiError.message || ('HTTP ' + status));
+  error.status = status;
+  error.errors = apiError.errors || [];
+  error.details = apiError.details || [];
+  error.code = apiError.code;
+  return error;
+}
+
+const YT_DIAGNOSTIC_EVENT_LIMIT = 500;
+const ytDiagnosticEvents = [];
+let ytDiagnosticSequence = 0;
+let ytDiagnosticRequestSequence = 0;
+const YT_DIAGNOSTIC_CATEGORIES = new Set([
+  'api_failure', 'api_request', 'key_rotation', 'search_cache', 'search',
+  'playback_failure', 'blacklist', 'fallback', 'recovery'
+]);
+const YT_DIAGNOSTIC_SOURCES = new Set(['youtube_data_api', 'youtube_search', 'youtube_iframe']);
+const YT_DIAGNOSTIC_EVENT_NAMES = new Set([
+  'api_attempt_started', 'api_attempt_succeeded', 'api_attempt_failed', 'api_network_failed',
+  'api_response_parse_failed', 'key_rotation_attempted', 'key_rotation_succeeded',
+  'key_rotation_failed', 'all_keys_exhausted', 'search_cache_hit', 'search_cache_miss',
+  'search_duplicate_suppressed', 'search_succeeded', 'search_request_failed',
+  'iframe_playback_error', 'iframe_error_ignored', 'video_blacklisted', 'fallback_started',
+  'fallback_candidate_selected', 'fallback_exhausted', 'fallback_candidate_missing', 'fallback_recovered'
+]);
+const YT_DIAGNOSTIC_ERROR_CLASSES = new Set([
+  'network', 'response_parse', 'all_keys_unavailable', 'api_quota', 'api_key_configuration',
+  'api_other', 'key_configuration', 'quota', 'all_keys_exhausted', 'no_api_key', 'api_http', 'request_error'
+]);
+const YT_DIAGNOSTIC_REASONS = new Set([
+  'expired', 'not_found', 'button_not_found', 'selection_not_confirmed', 'no_eligible_candidate',
+  'player_video_mismatch', 'error_not_fallback_code', 'player_mismatch', 'source_not_youtube',
+  'video_id_unavailable', 'selected_video_mismatch', 'selection_not_search', 'snapshot_mismatch',
+  'already_blacklisted'
+]);
+
+function ytDiagnosticSafeCode(value) {
+  if (value == null) return null;
+  const text = String(value);
+  return /^[A-Za-z0-9_.:-]{1,80}$/.test(text) ? text : null;
+}
+
+function ytDiagnosticSafeErrorCode(value) {
+  if (value == null) return null;
+  const text = String(value);
+  return /^(?:\d{1,6}|ALL_KEYS_EXHAUSTED|NO_API_KEY)$/.test(text) ? text : null;
+}
+
+function ytDiagnosticVideoId(value) {
+  return typeof value === 'string' && /^[\w-]{11}$/.test(value) ? value : null;
+}
+
+function ytRecordDiagnosticEvent(eventData) {
+  try {
+    if (!eventData || typeof eventData !== 'object') return;
+    const event = {
+      timestamp: new Date().toISOString(),
+      sequence: ++ytDiagnosticSequence
+    };
+    ['category', 'source', 'event'].forEach(function (field) {
+      const allowed = field === 'category' ? YT_DIAGNOSTIC_CATEGORIES
+        : (field === 'source' ? YT_DIAGNOSTIC_SOURCES : YT_DIAGNOSTIC_EVENT_NAMES);
+      const value = typeof eventData[field] === 'string' && allowed.has(eventData[field]) ? eventData[field] : null;
+      if (value) event[field] = value;
+    });
+    ['requestId', 'searchRequestId', 'attempt', 'keyIndex', 'fromKeyIndex', 'toKeyIndex', 'httpStatus', 'resultIndex'].forEach(function (field) {
+      const value = eventData[field];
+      if (Number.isInteger(value) && value >= 0) event[field] = value;
+    });
+    ['errorCode', 'apiReason', 'errorClass', 'outcome'].forEach(function (field) {
+      let value = ytDiagnosticSafeCode(eventData[field]);
+      if (field === 'errorCode') value = ytDiagnosticSafeErrorCode(eventData[field]);
+      if (field === 'errorClass' && !YT_DIAGNOSTIC_ERROR_CLASSES.has(value)) value = null;
+      if (field === 'apiReason' && ![
+        'quotaexceeded', 'dailylimitexceeded', 'ratelimitexceeded', 'keyinvalid',
+        'iprefererblocked', 'accessnotconfigured', 'forbidden', 'invalidparameter',
+        'videonotfound', 'videoidnotfound', 'notfound', 'processingfailure', 'backenderror',
+        'autherror', 'insufficientpermissions', 'unsupportedregion', 'other'
+      ].includes(value)) value = null;
+      if (field === 'outcome' && ![
+        'network_error', 'response_parse_error', 'request_succeeded', 'key_rejected', 'api_error'
+      ].includes(value)) value = null;
+      if (value) event[field] = value;
+    });
+    ['videoId', 'observedVideoId', 'selectedVideoId'].forEach(function (field) {
+      if (eventData[field] != null) event[field] = ytDiagnosticVideoId(eventData[field]);
+    });
+    if (['search', 'direct'].includes(eventData.selectionOrigin)) event.selectionOrigin = eventData.selectionOrigin;
+    ['rotationOccurred', 'fallbackOccurred', 'fallbackEligible'].forEach(function (field) {
+      if (typeof eventData[field] === 'boolean') event[field] = eventData[field];
+    });
+
+    const details = {};
+    const sourceDetails = eventData.details && typeof eventData.details === 'object' ? eventData.details : {};
+    ['attemptCount', 'resultCount', 'searchSequence'].forEach(function (field) {
+      if (Number.isInteger(sourceDetails[field]) && sourceDetails[field] >= 0) details[field] = sourceDetails[field];
+    });
+    ['fromCache', 'duplicate', 'callbackTargetMatchesPlayer', 'selectionMatchesObservedVideo'].forEach(function (field) {
+      if (typeof sourceDetails[field] === 'boolean') details[field] = sourceDetails[field];
+    });
+    ['reason', 'rotationMode', 'resultSource'].forEach(function (field) {
+      const value = ytDiagnosticSafeCode(sourceDetails[field]);
+      if (field === 'reason' && !YT_DIAGNOSTIC_REASONS.has(value)) return;
+      if (field === 'rotationMode' && !['random', 'sequential'].includes(value)) return;
+      if (field === 'resultSource' && !['api', 'cache'].includes(value)) return;
+      if (value) details[field] = value;
+    });
+    if (Array.isArray(sourceDetails.attemptedKeyIndexes)) {
+      details.attemptedKeyIndexes = sourceDetails.attemptedKeyIndexes
+        .filter(function (index) { return Number.isInteger(index) && index >= 0; }).slice(0, 50);
+    }
+    if (Object.keys(details).length) event.details = details;
+
+    ytDiagnosticEvents.push(event);
+    if (ytDiagnosticEvents.length > YT_DIAGNOSTIC_EVENT_LIMIT) {
+      ytDiagnosticEvents.shift();
+      ytDiagnosticDroppedEventCount++;
+    }
+  } catch (err) {}
+}
+
+function ytSafeRecordDiagnosticEvent(eventData) {
+  try { ytRecordDiagnosticEvent(eventData); } catch (err) {}
+}
+
+let ytDiagnosticDroppedEventCount = 0;
+
+window.getYTDiagnostics = function () {
+  try {
+    const events = JSON.parse(JSON.stringify(ytDiagnosticEvents));
+    return {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      eventCount: events.length,
+      droppedEventCount: ytDiagnosticDroppedEventCount,
+      events: events
+    };
+  } catch (err) {
+    return { schemaVersion: 1, exportedAt: new Date().toISOString(), eventCount: 0, droppedEventCount: ytDiagnosticDroppedEventCount, events: [] };
+  }
+};
+
+window.downloadYTDiagnostics = function () {
+  let objectUrl = null;
+  try {
+    const blob = new Blob([JSON.stringify(window.getYTDiagnostics(), null, 2)], { type: 'application/json' });
+    objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'mikaraoke-youtube-diagnostics.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { if (objectUrl) URL.revokeObjectURL(objectUrl); }, 10000);
+    return true;
+  } catch (err) {
+    if (objectUrl) {
+      try { URL.revokeObjectURL(objectUrl); } catch (revokeError) {}
+    }
+    return false;
+  }
+};
+
+function ytDiagnosticApiReason(error) {
+  const reason = ytErrorReasons(error)[0];
+  const recognizedReasons = [
+    'quotaexceeded', 'dailylimitexceeded', 'ratelimitexceeded', 'keyinvalid',
+    'iprefererblocked', 'accessnotconfigured', 'forbidden', 'invalidparameter',
+    'videonotfound', 'videoidnotfound', 'notfound', 'processingfailure', 'backenderror',
+    'autherror', 'insufficientpermissions', 'unsupportedregion'
+  ];
+  return recognizedReasons.includes(reason) ? reason : (reason ? 'other' : null);
+}
+
+function ytDiagnosticApiCode(error) {
+  return error && Number.isInteger(error.code) && error.code >= 0 ? String(error.code) : null;
+}
+
+function ytDiagnosticSearchErrorClass(error) {
+  if (error && error.code === 'ALL_KEYS_EXHAUSTED') return 'all_keys_exhausted';
+  if (error && Number.isInteger(error.status)) return 'api_http';
+  return 'request_error';
+}
+
+function ytLogRotation(previousIndex, nextIndex) {
+  try {
+    console.info('YouTube API key rotation', {
+      previousIndex: previousIndex,
+      nextIndex: nextIndex
+    });
+  } catch (err) {}
+}
+
+async function ytFetch(url, params, diagnosticContext) {
+  const requestId = ++ytDiagnosticRequestSequence;
+  const searchRequestId = diagnosticContext && Number.isInteger(diagnosticContext.searchRequestId)
+    ? diagnosticContext.searchRequestId : undefined;
+  let attemptNumber = 0;
+  let pendingRotation = null;
+  function recordApiEvent(eventName, fields) {
+    ytSafeRecordDiagnosticEvent(Object.assign({
+      category: eventName.indexOf('key_rotation') === 0 || eventName === 'all_keys_exhausted'
+        ? 'key_rotation'
+        : (eventName === 'api_attempt_started' || eventName === 'api_attempt_succeeded' ? 'api_request' : 'api_failure'),
+      source: 'youtube_data_api',
+      event: eventName,
+      requestId: requestId,
+      searchRequestId: searchRequestId
+    }, fields || {}));
+  }
+
+  const parsedUrl = new URL(String(url), window.location.href);
+  const requestParams = new URLSearchParams(parsedUrl.search);
+  new URLSearchParams(params || {}).forEach(function (value, key) { requestParams.set(key, value); });
+  requestParams.delete('key');
+  const baseUrl = parsedUrl.origin + parsedUrl.pathname;
+  const configuredKeys = YT_API_KEYS.map(function (key) { return String(key || '').trim(); })
+    .filter(function (key) { return key && key !== 'Holder'; });
+  const useConfiguredKeys = configuredKeys.length > 0;
+  const keys = useConfiguredKeys ? YT_API_KEYS.map(function (key) { return String(key || '').trim(); }) : [getYTKey()];
+  const availableIndexes = keys.map(function (key, index) {
+    return key && key !== 'Holder' && !ytKeyIsDead(index) ? index : -1;
+  }).filter(function (index) { return index >= 0; });
+
+  if (!availableIndexes.length) {
+    recordApiEvent('all_keys_exhausted', {
+      errorCode: 'ALL_KEYS_EXHAUSTED',
+      errorClass: 'all_keys_unavailable',
+      details: { attemptCount: 0 }
+    });
+    const error = new Error('All configured YouTube API keys are exhausted or unavailable.');
+    error.code = 'ALL_KEYS_EXHAUSTED';
+    throw error;
+  }
+
+  const attempted = new Set();
+  let lastError;
+  while (attempted.size < availableIndexes.length) {
+    const candidates = availableIndexes.filter(function (index) { return !attempted.has(index); });
+    let index;
+    if (YT_KEY_MODE === 'random') {
+      index = candidates[Math.floor(Math.random() * candidates.length)];
+    } else if (useConfiguredKeys) {
+      index = candidates.find(function (candidate) { return candidate >= ytActiveKeyIndex; });
+      if (index === undefined) index = candidates[0];
+    } else {
+      index = candidates[0];
+    }
+    attempted.add(index);
+    const attempt = ++attemptNumber;
+
+    const paramsForAttempt = new URLSearchParams(requestParams);
+    paramsForAttempt.set('key', keys[index]);
+    recordApiEvent('api_attempt_started', {
+      attempt: attempt,
+      keyIndex: index,
+      details: { rotationMode: YT_KEY_MODE === 'random' ? 'random' : 'sequential' }
+    });
+    let response;
+    try {
+      response = await fetch(baseUrl + '?' + paramsForAttempt.toString());
+    } catch (error) {
+      recordApiEvent('api_network_failed', { attempt: attempt, keyIndex: index, errorClass: 'network' });
+      recordApiEvent('api_attempt_failed', { attempt: attempt, keyIndex: index, errorClass: 'network' });
+      if (pendingRotation) {
+        recordApiEvent('key_rotation_failed', {
+          attempt: attempt,
+          keyIndex: index,
+          fromKeyIndex: pendingRotation.from,
+          toKeyIndex: pendingRotation.to,
+          outcome: 'network_error'
+        });
+        pendingRotation = null;
+      }
+      throw error;
+    }
+
+    let payload;
+    try { payload = await response.json(); } catch (error) {
+      recordApiEvent('api_response_parse_failed', { attempt: attempt, keyIndex: index, httpStatus: response.status, errorClass: 'response_parse' });
+      recordApiEvent('api_attempt_failed', { attempt: attempt, keyIndex: index, httpStatus: response.status, errorClass: 'response_parse' });
+      if (pendingRotation) {
+        recordApiEvent('key_rotation_failed', {
+          attempt: attempt,
+          keyIndex: index,
+          fromKeyIndex: pendingRotation.from,
+          toKeyIndex: pendingRotation.to,
+          outcome: 'response_parse_error'
+        });
+        pendingRotation = null;
+      }
+      throw error;
+    }
+    if (response.ok) {
+      recordApiEvent('api_attempt_succeeded', { attempt: attempt, keyIndex: index, httpStatus: response.status });
+      if (pendingRotation) {
+        recordApiEvent('key_rotation_succeeded', {
+          attempt: attempt,
+          keyIndex: index,
+          fromKeyIndex: pendingRotation.from,
+          toKeyIndex: pendingRotation.to,
+          outcome: 'request_succeeded'
+        });
+        pendingRotation = null;
+      }
+      return payload;
+    }
+
+    lastError = ytApiError(response.status, payload);
+    const quotaFailure = ytIsQuotaFailure(payload && payload.error);
+    const keyRelatedFailure = ytIsKeyRelatedFailure(response.status, payload && payload.error);
+    recordApiEvent('api_attempt_failed', {
+      attempt: attempt,
+      keyIndex: index,
+      httpStatus: response.status,
+      errorCode: ytDiagnosticApiCode(payload && payload.error),
+      apiReason: ytDiagnosticApiReason(payload && payload.error),
+      errorClass: quotaFailure ? 'api_quota' : (keyRelatedFailure ? 'api_key_configuration' : 'api_other')
+    });
+    if (pendingRotation) {
+      recordApiEvent('key_rotation_failed', {
+        attempt: attempt,
+        keyIndex: index,
+        fromKeyIndex: pendingRotation.from,
+        toKeyIndex: pendingRotation.to,
+        httpStatus: response.status,
+        apiReason: ytDiagnosticApiReason(payload && payload.error),
+        outcome: keyRelatedFailure ? 'key_rejected' : 'api_error'
+      });
+      pendingRotation = null;
+    }
+    if (!keyRelatedFailure) throw lastError;
+
+    if (quotaFailure) ytMarkQuotaKeyDead(index);
+    else ytSessionDeadIndexes.add(index);
+    const remaining = availableIndexes.filter(function (candidate) {
+      return keys[candidate] && !attempted.has(candidate) && !ytKeyIsDead(candidate);
+    });
+    if (remaining.length) {
+      const priorIndex = index;
+      const nextIndex = YT_KEY_MODE === 'random'
+        ? remaining[Math.floor(Math.random() * remaining.length)]
+        : (remaining.find(function (candidate) { return candidate > priorIndex; }) ?? remaining[0]);
+      recordApiEvent('key_rotation_attempted', {
+        attempt: attempt,
+        keyIndex: priorIndex,
+        fromKeyIndex: priorIndex,
+        toKeyIndex: nextIndex,
+        httpStatus: response.status,
+        apiReason: ytDiagnosticApiReason(payload && payload.error),
+        rotationOccurred: true,
+        details: { rotationMode: YT_KEY_MODE === 'random' ? 'random' : 'sequential' }
+      });
+      pendingRotation = { from: priorIndex, to: nextIndex };
+      ytLogRotation(priorIndex, nextIndex);
+      if (YT_KEY_MODE !== 'random') ytActiveKeyIndex = nextIndex;
+    }
+  }
+
+  const configurationFailure = lastError && !ytIsQuotaFailure(lastError);
+  const error = new Error(configurationFailure
+    ? 'All available YouTube API keys failed due to key or configuration errors: ' + lastError.message
+    : 'All configured YouTube API keys are exhausted.');
+  error.code = 'ALL_KEYS_EXHAUSTED';
+  error.cause = lastError;
+  recordApiEvent('all_keys_exhausted', {
+    attempt: attemptNumber,
+    errorCode: 'ALL_KEYS_EXHAUSTED',
+    httpStatus: lastError && lastError.status,
+    apiReason: lastError && ytDiagnosticApiReason(lastError),
+    errorClass: configurationFailure ? 'key_configuration' : 'quota',
+    details: {
+      attemptCount: attemptNumber,
+      attemptedKeyIndexes: Array.from(attempted)
+    }
+  });
+  throw error;
+}
 
 // ---------- 1. 데이터 ----------
 const SAMPLE_DUR = 24;
@@ -136,6 +639,13 @@ let ytReady = false;
 let selectedVideoId = null;
 let pendingVideoId = null;
 let ytDuration = 0;
+const ytFailedVideoIds = new Set();
+let ytRenderedSearchSnapshot = [];
+let ytSelectedSearchSnapshot = null;
+let ytSelectedSearchIndex = -1;
+let ytSelectionOrigin = 'direct';
+let ytFallbackInProgress = false;
+let ytPendingFallbackVideoId = null;
 // 가사 채우기 설정 — 단어 타이밍 없는 줄: 'estimate'(추정) | 'line'(줄 전체 한 번에) / 단어 있는 줄: 'smooth' | 'word'(단어 단위로 한 번에)
 const KARAOKE_FALLBACK = 'estimate', KARAOKE_WORD_STYLE = 'smooth';
 // YouTube 재생 위치 보간용
@@ -160,6 +670,23 @@ window.onYouTubeIframeAPIReady = function () {
           ytDuration = ytPlayer.getDuration() || 0;
           $('playBtn').textContent = '일시정지';
           setYt('YouTube 재생 중');
+          if (ytPendingFallbackVideoId && event.target === ytPlayer && audioSource === 'youtube') {
+            let observedVideoId = null;
+            try {
+              if (event.target.getVideoData) observedVideoId = event.target.getVideoData().video_id || null;
+            } catch (err) {}
+            if (observedVideoId === ytPendingFallbackVideoId && observedVideoId === selectedVideoId &&
+                ytSelectionOrigin === 'search' &&
+                ytSelectedSearchSnapshot && ytSelectedSearchSnapshot[ytSelectedSearchIndex]?.videoId === observedVideoId) {
+              ytSafeRecordDiagnosticEvent({
+                category: 'recovery', source: 'youtube_iframe', event: 'fallback_recovered',
+                observedVideoId: observedVideoId, selectedVideoId: selectedVideoId,
+                selectionOrigin: ytSelectionOrigin, resultIndex: ytSelectedSearchIndex,
+                fallbackOccurred: true
+              });
+              ytPendingFallbackVideoId = null;
+            }
+          }
         }
         if (event.data === YT.PlayerState.PAUSED) {
           playing = false;
@@ -172,6 +699,43 @@ window.onYouTubeIframeAPIReady = function () {
         }
       },
       onError: function (event) {
+        let playerVideoId = null;
+        let playerState = null;
+        try {
+          if (event.target && event.target.getVideoData) {
+            playerVideoId = event.target.getVideoData().video_id || null;
+          }
+          if (event.target && event.target.getPlayerState) playerState = event.target.getPlayerState();
+        } catch (err) {}
+
+        const callbackTargetMatchesPlayer = event.target === ytPlayer;
+        const selectionMatchesObservedVideo = !!playerVideoId && playerVideoId === selectedVideoId;
+        const fallbackEligible = [100, 101, 150].includes(event.data) && callbackTargetMatchesPlayer &&
+          audioSource === 'youtube' && selectionMatchesObservedVideo && ytSelectionOrigin === 'search' &&
+          !!ytSelectedSearchSnapshot && ytSelectedSearchSnapshot[ytSelectedSearchIndex]?.videoId === playerVideoId &&
+          !ytFailedVideoIds.has(playerVideoId);
+        ytSafeRecordDiagnosticEvent({
+          category: 'playback_failure', source: 'youtube_iframe', event: 'iframe_playback_error',
+          errorCode: event.data, observedVideoId: playerVideoId, selectedVideoId: selectedVideoId,
+          selectionOrigin: ytSelectionOrigin, resultIndex: ytSelectedSearchIndex,
+          fallbackEligible: fallbackEligible,
+          details: {
+            callbackTargetMatchesPlayer: callbackTargetMatchesPlayer,
+            selectionMatchesObservedVideo: selectionMatchesObservedVideo
+          }
+        });
+
+        // Ignore callbacks that can be identified as belonging to another loaded video.
+        if (callbackTargetMatchesPlayer && playerVideoId && selectedVideoId && playerVideoId !== selectedVideoId) {
+          ytSafeRecordDiagnosticEvent({
+            category: 'playback_failure', source: 'youtube_iframe', event: 'iframe_error_ignored',
+            errorCode: event.data, observedVideoId: playerVideoId, selectedVideoId: selectedVideoId,
+            selectionOrigin: ytSelectionOrigin, fallbackEligible: false,
+            details: { reason: 'player_video_mismatch' }
+          });
+          return;
+        }
+
         playing = false;
         $('playBtn').textContent = '재생';
         const messages = {
@@ -182,6 +746,38 @@ window.onYouTubeIframeAPIReady = function () {
           150: '이 영상은 외부 사이트에서 재생할 수 없습니다.'
         };
         setYt(messages[event.data] || 'YouTube 재생 오류가 발생했습니다.');
+
+        if (!fallbackEligible) {
+          let reason = 'error_not_fallback_code';
+          if (!callbackTargetMatchesPlayer) reason = 'player_mismatch';
+          else if (audioSource !== 'youtube') reason = 'source_not_youtube';
+          else if (!playerVideoId) reason = 'video_id_unavailable';
+          else if (!selectionMatchesObservedVideo) reason = 'selected_video_mismatch';
+          else if (ytSelectionOrigin !== 'search') reason = 'selection_not_search';
+          else if (!ytSelectedSearchSnapshot || ytSelectedSearchSnapshot[ytSelectedSearchIndex]?.videoId !== playerVideoId) reason = 'snapshot_mismatch';
+          else if (ytFailedVideoIds.has(playerVideoId)) reason = 'already_blacklisted';
+          ytSafeRecordDiagnosticEvent({
+            category: 'playback_failure', source: 'youtube_iframe', event: 'iframe_error_ignored',
+            errorCode: event.data, observedVideoId: playerVideoId, selectedVideoId: selectedVideoId,
+            selectionOrigin: ytSelectionOrigin, resultIndex: ytSelectedSearchIndex,
+            fallbackEligible: false, details: { reason: reason }
+          });
+        }
+        if (ytPendingFallbackVideoId && playerVideoId === ytPendingFallbackVideoId) ytPendingFallbackVideoId = null;
+
+        if (![100, 101, 150].includes(event.data) || event.target !== ytPlayer ||
+            audioSource !== 'youtube' || !playerVideoId || playerVideoId !== selectedVideoId ||
+            ytSelectionOrigin !== 'search' ||
+            !ytSelectedSearchSnapshot || ytSelectedSearchSnapshot[ytSelectedSearchIndex]?.videoId !== playerVideoId ||
+            ytFailedVideoIds.has(playerVideoId)) return;
+
+        ytFailedVideoIds.add(playerVideoId);
+        ytSafeRecordDiagnosticEvent({
+          category: 'blacklist', source: 'youtube_iframe', event: 'video_blacklisted',
+          errorCode: event.data, videoId: playerVideoId, selectionOrigin: ytSelectionOrigin,
+          resultIndex: ytSelectedSearchIndex, fallbackOccurred: true
+        });
+        fallbackToNextYouTubeSearchResult();
       }
     }
   });
@@ -1053,96 +1649,276 @@ function decodeHtml(s) {
   return new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
 }
 
+window.parseYouTubeVideoId = function (input) {
+  if (typeof input !== 'string') return null;
+  const value = input.trim();
+  const validId = /^[\w-]{11}$/;
+  if (validId.test(value)) return value;
+
+  let url;
+  try { url = new URL(value); } catch (err) { return null; }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port) return null;
+
+  const shortHosts = ['youtu.be', 'www.youtu.be'];
+  const youtubeHosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'];
+  let videoId = null;
+  if (shortHosts.includes(url.hostname)) {
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts.length === 1) videoId = parts[0];
+  } else if (youtubeHosts.includes(url.hostname)) {
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (url.pathname === '/watch') {
+      const values = url.searchParams.getAll('v');
+      if (values.length === 1) videoId = values[0];
+    } else if ((parts[0] === 'shorts' || parts[0] === 'embed') && parts.length === 2) {
+      videoId = parts[1];
+    }
+  }
+
+  if (typeof videoId !== 'string') return null;
+  try { videoId = decodeURIComponent(videoId); } catch (err) { return null; }
+  return validId.test(videoId) ? videoId : null;
+};
+
+const YT_SEARCH_CACHE_TTL = 5 * 60 * 1000;
+const ytSearchCache = new Map();
+const ytSearchInFlight = new Map();
+let ytSearchRequestSequence = 0;
+
+function normalizeYouTubeQuery(query) {
+  return query.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function renderYouTubeSearchResults(j) {
+  const ul = $('ytResults');
+  ul.innerHTML = '';
+  const items = j.items || [];
+  const resultSnapshot = [];
+
+  setYt(items.length
+    ? '검색 결과를 선택하면 노래가 재생됩니다.'
+    : '검색 결과가 없습니다.');
+
+  items.forEach(function (it) {
+    const videoId = it.id.videoId;
+    const snippet = it.snippet;
+    const th = snippet.thumbnails || {};
+    const thumb = (th.medium || th.default || {}).url;
+    if (!videoId || !thumb) return;
+
+    resultSnapshot.push({ item: it, videoId: videoId, thumb: thumb });
+  });
+  ytRenderedSearchSnapshot = resultSnapshot;
+
+  resultSnapshot.forEach(function (result, index) {
+    const videoId = result.videoId;
+    const snippet = result.item.snippet;
+    const thumb = result.thumb;
+
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    const im = document.createElement('img');
+    const info = document.createElement('span');
+    const title = document.createElement('span');
+    const channel = document.createElement('span');
+
+    im.crossOrigin = 'anonymous'; // 목록에서 먼저 받을 때도 CORS로 받아야 캐시 충돌이 없어요
+    im.src = thumb;
+    im.alt = '';
+    info.className = 'video-info';
+    title.className = 'video-title';
+    title.textContent = decodeHtml(snippet.title);
+    channel.className = 'video-channel';
+    channel.textContent = decodeHtml(snippet.channelTitle);
+
+    info.appendChild(title);
+    info.appendChild(channel);
+    b.appendChild(im);
+    b.appendChild(info);
+    b.onclick = function () {
+      document.querySelectorAll('#ytResults button')
+        .forEach(el => el.classList.remove('selected'));
+      b.classList.add('selected');
+      loadCoverFromUrl(thumb);
+      selectYouTubeVideo(videoId, snippet.title, {
+        origin: 'search', results: resultSnapshot, index: index
+      });
+    };
+    li.appendChild(b);
+    ul.appendChild(li);
+  });
+}
+
 function searchYouTube() {
   const q = $('ytQuery').value.trim();
   if (!q) return;
 
-  const apiKey = getYTKey();
-  if (!apiKey || apiKey === 'Holder') {
+  const normalizedQuery = normalizeYouTubeQuery(q);
+  if (ytSearchInFlight.has(normalizedQuery)) {
+    ytSafeRecordDiagnosticEvent({
+      category: 'search_cache', source: 'youtube_search', event: 'search_duplicate_suppressed',
+      searchRequestId: ytSearchInFlight.get(normalizedQuery),
+      details: { duplicate: true }
+    });
+    return;
+  }
+
+  const requestId = ++ytSearchRequestSequence;
+
+  if (!YT_API_KEYS.some(function (key) { return String(key || '').trim(); }) && (!getYTKey() || getYTKey() === 'Holder')) {
+    ytSafeRecordDiagnosticEvent({
+      category: 'api_failure', source: 'youtube_search', event: 'search_request_failed',
+      searchRequestId: requestId, errorCode: 'NO_API_KEY', errorClass: 'no_api_key'
+    });
     setYt('YouTube API 키를 설정해 주세요. (sketch.js 맨 위 YT_API_KEY)');
     return;
   }
 
   setYt('YouTube에서 검색하는 중…');
 
-  const url =
-    'https://www.googleapis.com/youtube/v3/search' +
-    '?part=snippet' +
-    '&type=video' +
-    '&videoEmbeddable=true' +
-    '&maxResults=8' +
-    '&q=' + encodeURIComponent(q) +
-    '&key=' + encodeURIComponent(apiKey);
-
-  fetch(url)
-    .then(function (r) {
-      return r.json().then(function (j) {
-        if (!r.ok) {
-          throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
-        }
-        return j;
+  const cached = ytSearchCache.get(normalizedQuery);
+  if (cached) {
+    if (Date.now() - cached.timestamp < YT_SEARCH_CACHE_TTL) {
+      ytSafeRecordDiagnosticEvent({
+        category: 'search_cache', source: 'youtube_search', event: 'search_cache_hit',
+        searchRequestId: requestId, details: { fromCache: true }
       });
-    })
+      if (requestId === ytSearchRequestSequence) renderYouTubeSearchResults(cached.response);
+      ytSafeRecordDiagnosticEvent({
+        category: 'search', source: 'youtube_search', event: 'search_succeeded',
+        searchRequestId: requestId,
+        details: { resultCount: cached.response.items.length, resultSource: 'cache', fromCache: true }
+      });
+      return;
+    }
+    ytSearchCache.delete(normalizedQuery);
+    ytSafeRecordDiagnosticEvent({
+      category: 'search_cache', source: 'youtube_search', event: 'search_cache_miss',
+      searchRequestId: requestId, details: { reason: 'expired' }
+    });
+  } else {
+    ytSafeRecordDiagnosticEvent({
+      category: 'search_cache', source: 'youtube_search', event: 'search_cache_miss',
+      searchRequestId: requestId, details: { reason: 'not_found' }
+    });
+  }
+
+  ytSearchInFlight.set(normalizedQuery, requestId);
+
+  ytFetch('https://www.googleapis.com/youtube/v3/search', {
+    part: 'snippet',
+    type: 'video',
+    videoEmbeddable: 'true',
+    maxResults: '8',
+    q: q
+  }, { searchRequestId: requestId })
     .then(function (j) {
-      const ul = $('ytResults');
-      ul.innerHTML = '';
-      const items = j.items || [];
-
-      setYt(items.length
-        ? '검색 결과를 선택하면 노래가 재생됩니다.'
-        : '검색 결과가 없습니다.');
-
-      items.forEach(function (it) {
-        const videoId = it.id.videoId;
-        const snippet = it.snippet;
-        const th = snippet.thumbnails || {};
-        const thumb = (th.medium || th.default || {}).url;
-
-        if (!videoId || !thumb) return;
-
-        const li = document.createElement('li');
-        const b = document.createElement('button');
-        const im = document.createElement('img');
-        const info = document.createElement('span');
-        const title = document.createElement('span');
-        const channel = document.createElement('span');
-
-        im.crossOrigin = 'anonymous'; // 목록에서 먼저 받을 때도 CORS로 받아야 캐시 충돌이 없어요
-        im.src = thumb;
-        im.alt = '';
-        info.className = 'video-info';
-        title.className = 'video-title';
-        title.textContent = decodeHtml(snippet.title);
-        channel.className = 'video-channel';
-        channel.textContent = decodeHtml(snippet.channelTitle);
-
-        info.appendChild(title);
-        info.appendChild(channel);
-        b.appendChild(im);
-        b.appendChild(info);
-
-        b.onclick = function () {
-          document.querySelectorAll('#ytResults button')
-            .forEach(el => el.classList.remove('selected'));
-          b.classList.add('selected');
-          loadCoverFromUrl(thumb);
-          selectYouTubeVideo(videoId, snippet.title);
-        };
-
-        li.appendChild(b);
-        ul.appendChild(li);
+      const cacheable = j && typeof j === 'object' && Array.isArray(j.items) && j.items.every(function (item) {
+        return item && typeof item === 'object' && item.id && typeof item.id === 'object' &&
+          typeof item.id.videoId === 'string' &&
+          item.snippet && typeof item.snippet === 'object' &&
+          typeof item.snippet.title === 'string' && typeof item.snippet.channelTitle === 'string' &&
+          item.snippet.thumbnails && typeof item.snippet.thumbnails === 'object';
+      });
+      if (cacheable) {
+        ytSearchCache.set(normalizedQuery, { response: j, timestamp: Date.now() });
+      }
+      if (requestId === ytSearchRequestSequence) renderYouTubeSearchResults(j);
+      ytSafeRecordDiagnosticEvent({
+        category: 'search', source: 'youtube_search', event: 'search_succeeded',
+        searchRequestId: requestId,
+        details: { resultCount: Array.isArray(j && j.items) ? j.items.length : 0, resultSource: 'api', fromCache: false }
       });
     })
     .catch(function (err) {
-      setYt('YouTube 검색 오류: ' + (err.message || err));
+      const diagnosticError = err && err.cause ? err.cause : err;
+      ytSafeRecordDiagnosticEvent({
+        category: 'api_failure', source: 'youtube_search', event: 'search_request_failed',
+        searchRequestId: requestId,
+        errorCode: err && (err.code || err.status),
+        httpStatus: diagnosticError && diagnosticError.status,
+        apiReason: ytDiagnosticApiReason(diagnosticError && diagnosticError.errors ? diagnosticError : null),
+        errorClass: ytDiagnosticSearchErrorClass(err)
+      });
+      if (requestId === ytSearchRequestSequence) setYt('YouTube 검색 오류: ' + (err.message || err));
+    })
+    .finally(function () {
+      if (ytSearchInFlight.get(normalizedQuery) === requestId) {
+        ytSearchInFlight.delete(normalizedQuery);
+      }
     });
 }
-function selectYouTubeVideo(videoId, title) {
+function fallbackToNextYouTubeSearchResult() {
+  if (ytFallbackInProgress || ytSelectionOrigin !== 'search' || !ytSelectedSearchSnapshot) return false;
+
+  const results = ytSelectedSearchSnapshot;
+  ytSafeRecordDiagnosticEvent({
+    category: 'fallback', source: 'youtube_iframe', event: 'fallback_started',
+    videoId: selectedVideoId, selectionOrigin: ytSelectionOrigin, resultIndex: ytSelectedSearchIndex,
+    fallbackOccurred: true, details: { resultCount: results.length }
+  });
+  for (let index = ytSelectedSearchIndex + 1; index < results.length; index++) {
+    const candidate = results[index];
+    if (!candidate.videoId || ytFailedVideoIds.has(candidate.videoId)) continue;
+
+    ytFallbackInProgress = true;
+    try {
+      if (ytRenderedSearchSnapshot !== results) {
+        renderYouTubeSearchResults({ items: results.map(function (result) { return result.item; }) });
+      }
+      const button = $('ytResults').querySelectorAll('button')[index];
+      if (!button) {
+        ytSafeRecordDiagnosticEvent({
+          category: 'fallback', source: 'youtube_iframe', event: 'fallback_candidate_missing',
+          videoId: candidate.videoId, selectionOrigin: 'search', resultIndex: index,
+          fallbackOccurred: false, details: { reason: 'button_not_found' }
+        });
+        return false;
+      }
+      button.click();
+      if (selectedVideoId === candidate.videoId && ytSelectionOrigin === 'search') {
+        ytPendingFallbackVideoId = candidate.videoId;
+        ytSafeRecordDiagnosticEvent({
+          category: 'fallback', source: 'youtube_iframe', event: 'fallback_candidate_selected',
+          videoId: candidate.videoId, selectionOrigin: 'search', resultIndex: index,
+          fallbackOccurred: true
+        });
+      } else {
+        ytSafeRecordDiagnosticEvent({
+          category: 'fallback', source: 'youtube_iframe', event: 'fallback_candidate_missing',
+          videoId: candidate.videoId, selectionOrigin: 'search', resultIndex: index,
+          fallbackOccurred: false, details: { reason: 'selection_not_confirmed' }
+        });
+      }
+      return true;
+    } finally {
+      ytFallbackInProgress = false;
+    }
+  }
+  ytSafeRecordDiagnosticEvent({
+    category: 'fallback', source: 'youtube_iframe', event: 'fallback_exhausted',
+    videoId: selectedVideoId, selectionOrigin: ytSelectionOrigin, resultIndex: ytSelectedSearchIndex,
+    fallbackOccurred: false, details: { resultCount: results.length, reason: 'no_eligible_candidate' }
+  });
+  return false;
+}
+
+function selectYouTubeVideo(videoId, title, searchSelection) {
+  ytPendingFallbackVideoId = null;
   releaseAudio(); // 먼저 로컬 오디오를 정리하고 (playing/t 초기화 포함)
 
   audioSource = 'youtube';
   $('playerDock').hidden=false;
   selectedVideoId = videoId;
+  if (searchSelection && searchSelection.origin === 'search') {
+    ytSelectionOrigin = 'search';
+    ytSelectedSearchSnapshot = searchSelection.results;
+    ytSelectedSearchIndex = searchSelection.index;
+  } else {
+    ytSelectionOrigin = 'direct';
+    ytSelectedSearchSnapshot = null;
+    ytSelectedSearchIndex = -1;
+  }
   if (typeof Studio !== 'undefined') Studio.updateYouTubeSyncControl();
   ytDuration = 0;
   t = 0;

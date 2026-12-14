@@ -1365,7 +1365,8 @@ body[data-playing="true"] .np-eq i {
 
 #segMarks .seg-mark.in-range:not(.is-active) .seg-line {
   height: 15px;
-  background: rgba(214, 160, 170, .85);
+  background: #f4cdd5;
+  box-shadow: 0 0 8px rgba(214, 160, 170, .8);
 }
 
 /* 호버: 더 밝게 반짝여요 */
@@ -2702,4 +2703,56 @@ body.is-boxing * {
   height: 20px;
   background: #f4cdd5;
   box-shadow: 0 0 10px rgba(214, 160, 170, .85);
+}
+
+
+/* =========================================================
+   14. 선택 구간 띠 · 편집한 문장 표시
+   ========================================================= */
+
+#seek {
+  z-index: 1;
+}
+
+#segBand {
+  position: absolute;
+  top: 50%;
+  z-index: 0;
+  height: 26px;
+  transform: translateY(-50%);
+  border-radius: 8px;
+  background: rgba(214, 160, 170, .24);
+  border: 1.5px solid rgba(238, 190, 200, .9);
+  box-shadow:
+    0 0 14px rgba(214, 160, 170, .35),
+    inset 0 0 10px rgba(214, 160, 170, .18);
+  pointer-events: none;
+  transition: left .15s var(--ease), width .15s var(--ease);
+}
+
+#segMarks .seg-mark.is-edited:not(.in-box):not(.is-hover) .seg-line {
+  background: #8ccfff;
+  box-shadow: 0 0 8px rgba(140, 207, 255, .7);
+}
+
+#segEdits {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+#segEdits i {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: rgba(140, 207, 255, .55);
+  box-shadow: 0 0 8px rgba(140, 207, 255, .45);
+}
+
+#applyAll,
+#applyAll[hidden] + #reset {
+  margin-left: auto;
 }
