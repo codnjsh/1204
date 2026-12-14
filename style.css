@@ -750,7 +750,7 @@ body:not(.ui-ready) #setupTabs {
   gap: var(--gap) 20px;
 }
 
-/* #bar 자체는 상자가 없고, 안의 두 카드가 격자에 바로 들어가요 (flow.js 호환 때문에 id · 포함 관계 유지) */
+/* #bar 자체는 상자가 없고, 안의 두 카드가 격자에 바로 들어가요. */
 #bar {
   display: contents;
 }

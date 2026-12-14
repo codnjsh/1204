@@ -27,10 +27,39 @@ const W = 960, H = 540;
 
 // 카카오에서 보낸 API 쓰시면 됨
 
-const YT_API_KEYS = [];
+const YT_API_KEYS = (Array.isArray(window.YT_API_KEYS) ? window.YT_API_KEYS : [])
+  .slice(0, 4)
+  .map(function (key) { return String(key || '').trim(); });
 const YT_KEY_MODE = 'sequential';
-const YT_API_KEY = ''; // temporary legacy fallback; do not commit a real key
-function getYTKey() { return ($('ytKey')?.value.trim() || YT_API_KEY).trim(); }
+
+function hasConfiguredYouTubeKeys() {
+  return YT_API_KEYS.some(function (key) { return key && key !== 'Holder'; });
+}
+
+function getYouTubeLyricsMetadata() {
+  if (!ytPlayer || typeof ytPlayer.getVideoData !== 'function') return null;
+  try {
+    const data = ytPlayer.getVideoData();
+    if (!data || !data.video_id || data.video_id !== selectedVideoId) return null;
+    const title = String(data.title || '').trim();
+    const author = String(data.author || '').trim();
+    if (!title && !author) return null;
+    return { title: title, author: author };
+  } catch (err) {
+    return null;
+  }
+}
+
+function prefillLyricsQueryFromYouTube() {
+  const input = $('q');
+  if (!input || input.dataset.youtubeMetadataEdited === 'true') return;
+  const metadata = getYouTubeLyricsMetadata();
+  if (!metadata) return;
+  const query = [metadata.author, metadata.title].filter(Boolean).join(' ');
+  if (!query) return;
+  input.value = query;
+  input.dataset.youtubeMetadataPrefill = query;
+}
 
 const YT_DEAD_KEYS_STORAGE = 'ytDeadKeys';
 let ytActiveKeyIndex = 0;
@@ -52,13 +81,7 @@ function ytPacificDate() {
 }
 
 function ytKeyPoolLength() {
-  const configured = YT_API_KEYS.filter(function (key) {
-    const value = String(key || '').trim();
-    return value && value !== 'Holder';
-  });
-  if (configured.length) return YT_API_KEYS.length;
-  const legacy = getYTKey();
-  return legacy && legacy !== 'Holder' ? 1 : 0;
+  return YT_API_KEYS.length;
 }
 
 function ytReadDeadKeys() {
@@ -112,14 +135,6 @@ function ytKeyIsDead(index) {
 }
 
 window.ytKeyStatus = function () {
-  const configuredKeys = YT_API_KEYS.map(function (key) { return String(key || '').trim(); })
-    .filter(function (key) { return key && key !== 'Holder'; });
-  if (!configuredKeys.length) {
-    const legacyKey = getYTKey();
-    return legacyKey && legacyKey !== 'Holder'
-      ? [{ index: 0, last4: legacyKey.slice(-4), dead: ytKeyIsDead(0) }]
-      : [];
-  }
   return YT_API_KEYS.map(function (key, index) {
     return { index: index, last4: String(key || '').slice(-4), dead: !!String(key || '').trim() && ytKeyIsDead(index) };
   });
@@ -370,10 +385,17 @@ async function ytFetch(url, params, diagnosticContext) {
   new URLSearchParams(params || {}).forEach(function (value, key) { requestParams.set(key, value); });
   requestParams.delete('key');
   const baseUrl = parsedUrl.origin + parsedUrl.pathname;
-  const configuredKeys = YT_API_KEYS.map(function (key) { return String(key || '').trim(); })
-    .filter(function (key) { return key && key !== 'Holder'; });
-  const useConfiguredKeys = configuredKeys.length > 0;
-  const keys = useConfiguredKeys ? YT_API_KEYS.map(function (key) { return String(key || '').trim(); }) : [getYTKey()];
+  const keys = YT_API_KEYS;
+  const configuredKeyCount = keys.filter(function (key) { return key && key !== 'Holder'; }).length;
+  if (!configuredKeyCount) {
+    recordApiEvent('api_attempt_failed', {
+      errorCode: 'NO_API_KEY',
+      errorClass: 'no_api_key'
+    });
+    const missingConfig = new Error('YouTube API key configuration is missing or contains no usable keys.');
+    missingConfig.code = 'NO_API_KEY';
+    throw missingConfig;
+  }
   const availableIndexes = keys.map(function (key, index) {
     return key && key !== 'Holder' && !ytKeyIsDead(index) ? index : -1;
   }).filter(function (index) { return index >= 0; });
@@ -396,11 +418,9 @@ async function ytFetch(url, params, diagnosticContext) {
     let index;
     if (YT_KEY_MODE === 'random') {
       index = candidates[Math.floor(Math.random() * candidates.length)];
-    } else if (useConfiguredKeys) {
+    } else {
       index = candidates.find(function (candidate) { return candidate >= ytActiveKeyIndex; });
       if (index === undefined) index = candidates[0];
-    } else {
-      index = candidates[0];
     }
     attempted.add(index);
     const attempt = ++attemptNumber;
@@ -668,6 +688,7 @@ window.onYouTubeIframeAPIReady = function () {
         if (event.data === YT.PlayerState.PLAYING) {
           playing = true;
           ytDuration = ytPlayer.getDuration() || 0;
+          prefillLyricsQueryFromYouTube();
           $('playBtn').textContent = '일시정지';
           setYt('YouTube 재생 중');
           if (ytPendingFallbackVideoId && event.target === ytPlayer && audioSource === 'youtube') {
@@ -1670,7 +1691,7 @@ window.parseYouTubeVideoId = function (input) {
     if (url.pathname === '/watch') {
       const values = url.searchParams.getAll('v');
       if (values.length === 1) videoId = values[0];
-    } else if ((parts[0] === 'shorts' || parts[0] === 'embed') && parts.length === 2) {
+    } else if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && parts.length === 2) {
       videoId = parts[1];
     }
   }
@@ -1765,12 +1786,12 @@ function searchYouTube() {
 
   const requestId = ++ytSearchRequestSequence;
 
-  if (!YT_API_KEYS.some(function (key) { return String(key || '').trim(); }) && (!getYTKey() || getYTKey() === 'Holder')) {
+  if (!hasConfiguredYouTubeKeys()) {
     ytSafeRecordDiagnosticEvent({
       category: 'api_failure', source: 'youtube_search', event: 'search_request_failed',
       searchRequestId: requestId, errorCode: 'NO_API_KEY', errorClass: 'no_api_key'
     });
-    setYt('YouTube API 키를 설정해 주세요. (sketch.js 맨 위 YT_API_KEY)');
+    setYt('YouTube 검색 설정이 없습니다. config.example.js를 config.js로 복사하고 팀 승인 키를 설정한 뒤 새로고침해 주세요.');
     return;
   }
 
@@ -1919,6 +1940,11 @@ function selectYouTubeVideo(videoId, title, searchSelection) {
     ytSelectedSearchSnapshot = null;
     ytSelectedSearchIndex = -1;
   }
+  const lyricsInput = $('q');
+  if (lyricsInput && lyricsInput.dataset.youtubeMetadataEdited !== 'true') {
+    lyricsInput.dataset.youtubeMetadataEdited = 'false';
+    lyricsInput.dataset.youtubeMetadataPrefill = '';
+  }
   if (typeof Studio !== 'undefined') Studio.updateYouTubeSyncControl();
   ytDuration = 0;
   t = 0;
@@ -2050,6 +2076,12 @@ function bindActions() {
   on('searchBtn', 'click', searchLyrics);
   on('q', 'keydown', function (e) {
     if (e.key === 'Enter') searchLyrics();
+  });
+  on('q', 'input', function (e) {
+    const previousPrefill = e.target.dataset.youtubeMetadataPrefill || '';
+    if (previousPrefill ? e.target.value !== previousPrefill : !!e.target.value.trim()) {
+      e.target.dataset.youtubeMetadataEdited = 'true';
+    }
   });
 
   on('lrcApply', 'click', function () {
@@ -2434,11 +2466,15 @@ async function startExport() {
 
     // 1) 소리 준비
     let audioTrack = null;
-    if (audioSource === 'local' && audio && audioCtx && audioMediaSourceNode) {
+    if (audioSource === 'local') {
+      if (!audio || !audioCtx || !audioMediaSourceNode) {
+        throw new Error('로컬 음원 오디오 캡처를 준비하지 못했어요. 음원을 다시 불러와 주세요.');
+      }
       if (audioCtx.state === 'suspended') await audioCtx.resume();
       audioDest = audioCtx.createMediaStreamDestination();
       audioMediaSourceNode.connect(audioDest);              // 원음 그대로 한 갈래 더
       audioTrack = audioDest.stream.getAudioTracks()[0] || null;
+      if (!audioTrack) throw new Error('로컬 음원 오디오 트랙을 만들지 못했어요. 다시 시도해 주세요.');
     } else if (audioSource === 'youtube') {
       if (!navigator.mediaDevices?.getDisplayMedia) throw new Error('이 브라우저는 탭 오디오 캡처를 지원하지 않아요.');
       setExportStatus("공유 창에서 '이 탭'을 고르고 '탭 오디오 공유'를 켜 주세요.");

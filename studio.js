@@ -243,7 +243,6 @@ const Studio = (()=>{
     $('enterEditor').onclick=()=>{screen(true);if(!playing)select(Math.max(0,currentLine().idx));};$('backSetup').onclick=()=>screen(false);
     
     $('ytDirect').onclick=()=>{const id=window.parseYouTubeVideoId($('ytUrl').value);if(!id){setYt('올바른 YouTube 링크 또는 영상 ID를 입력해 주세요.');return;}selectYouTubeVideo(id,id);};
-    $('ytKey').addEventListener('input',()=>{$('keyHint').textContent='현재 탭에서만 사용하는 키입니다. 저장하지 않습니다.';});
     loadFontFaces();
   }
   // [실행 취소용] 편집 상태 저장 · 되돌리기 (extras.js의 Ctrl+Z가 써요)

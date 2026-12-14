@@ -125,18 +125,14 @@
               <div id="audioName" class="hint">음원 파일(mp3 · wav)을 올려 주세요.</div>
             </div>
             <div id="youtubeSection">
-              <label>API Key (현재 탭에서만 사용)
-                <input id="ytKey" type="password" autocomplete="off" placeholder="검색 키 입력 또는 sketch.js에서 설정">
-              </label>
-              <p id="keyHint" class="hint">GitHub에는 실제 키를 올리지 마세요.</p>
               <div class="row">
                 <input type="text" id="ytQuery" placeholder="곡명 또는 가수 검색">
                 <button id="ytBtn">검색</button>
               </div>
-              <details>
-                <summary>YouTube 영상 링크 직접 입력 (검색 키 불필요)</summary>
+              <details open>
+                <summary>영상 링크 또는 Video ID 직접 입력</summary>
                 <div class="row">
-                  <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=...">
+                  <input type="text" id="ytUrl" placeholder="YouTube URL 또는 11자리 Video ID 입력">
                   <button id="ytDirect">불러오기</button>
                 </div>
               </details>
@@ -352,8 +348,7 @@
       </main>
 
       <!-- BOTTOM : 지금 재생 카드(왼쪽) + 시간/탐색 바(오른쪽)
-           #bar 자체는 레이아웃 상자 없이(display:contents) 두 카드를 감싸기만 해요.
-           (flow.js가 #bar 안에 재생 버튼이 있다고 가정하기 때문에 id와 포함 관계는 그대로 둬요) -->
+           #bar 자체는 레이아웃 상자 없이(display:contents) 두 카드를 감싸기만 해요. -->
       <div id="bar">
         <div id="nowPlaying">
           <span class="np-eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -405,6 +400,7 @@
 
 </div>
 
+<script src="config.js"></script>
 <script src="assets.js"></script>
 <script src="youtube-lyric-sync.js"></script>
 <script src="studio.js"></script>
