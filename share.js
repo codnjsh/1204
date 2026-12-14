@@ -76,18 +76,14 @@
     if (q('.sh-retry')) q('.sh-retry').onclick = start;
   }
 
-  function showQR(url) {
+    function showQR(url) {
     var svg = '';
     try { svg = QRMini.svg(url, { size: 260 }); } catch (err) { showError('주소가 너무 길어서 QR 코드로 만들 수 없어요.'); return; }
     openBox(
       '<h3>휴대폰 카메라로 찍어 주세요</h3>' +
       '<div class="sh-qr">' + svg + '</div>' +
-      // 아이폰에 뜨는 '보기 / 다운로드' 창을 그대로 그려서, 누를 버튼을 바로 알아보게 (창 바깥을 누르면 닫혀요)
-      '<div class="sh-ios" aria-label="아이폰은 다운로드를 누르세요">' +
-        '<div class="sh-ios-chip">아이폰이라면</div>' +
-        '<div class="sh-ios-alert"><div class="sh-ios-t">"MiKARAoke.mp4"을(를)<br>다운로드하겠습니까?</div>' +
-        '<div class="sh-ios-b"><span class="sh-ios-no">보기</span><span class="sh-ios-yes">다운로드</span></div></div>' +
-      '</div>');
+      '<p style="margin:16px 0 0;padding:14px 16px;border:1.5px solid rgba(214,160,170,.8);border-radius:14px;background:rgba(214,160,170,.18);font-size:17px;font-weight:700;line-height:1.5;text-align:center;">' +
+      '📱 아이폰 유저라면,<br>QR을 찍은 뒤 뜨는 창에서 <span style="color:#e07a93;text-decoration:underline;">다운로드</span>를<br>한 번 더 눌러 주세요!</p>');
   }
 
   /* ---------- 업로드 (구글 드라이브, 5MB 조각) ---------- */
@@ -194,25 +190,11 @@
     });
   }
 
-  /* ---------- 내보내기 탭 버튼 + 저장 완료 신호 ---------- */
-  var actions = document.querySelector('#panel-export .export-actions');
-  var btn = null;
-  if (actions) {
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'shareQR';
-    btn.textContent = '📱 휴대폰으로 받기 (QR)';
-    btn.disabled = true;
-    btn.title = '영상을 먼저 저장하면 쓸 수 있어요';
-    btn.addEventListener('click', start);
-    actions.appendChild(btn);
-  }
-
+    /* ---------- 저장 완료 신호 → 바로 QR ---------- */
   window.addEventListener('mikaraoke:exported', function (e) {
     var d = e.detail || {};
     if (!d.blob || !d.blob.size) return;
     last = { blob: d.blob, name: d.name };
-    if (btn) { btn.disabled = false; btn.title = ''; }
-    ask();
+    start();
   });
 })();

@@ -2535,17 +2535,10 @@ function finishExport() {
   const blob = new Blob(r.chunks, { type: r.mimeType });
   if (!blob.size) { setExportStatus('녹화된 내용이 없어요. 다시 시도해 주세요.'); return; }
   const base = (($('fileName')?.value || '').replace(/[\\/:*?"<>|]/g, '_').replace(/\.(webm|mp4)$/i, '').trim() || 'mikaraoke');
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = base + r.range.suffix + (r.mimeType.startsWith('video/mp4') ? '.mp4' : '.webm');
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);        // 바로 지우면 다운로드가 실패하는 브라우저가 있어요
-  // [QR 받기] share.js 에 '영상 저장 끝' 신호를 보내요 (영상 파일을 그대로 넘겨줘요)
-  window.dispatchEvent(new CustomEvent('mikaraoke:exported', { detail: { blob: blob, name: a.download, mimeType: r.mimeType } }));
-  setExportStatus((r.msg ? r.msg + ' ' : '') + r.range.label + ' 영상을 저장했어요 (' + a.download + ').');
+  const name = base + r.range.suffix + (r.mimeType.startsWith('video/mp4') ? '.mp4' : '.webm');
+  // [QR 받기] 컴퓨터에는 저장하지 않고, share.js 에 영상을 넘겨서 QR 로만 받아요
+  window.dispatchEvent(new CustomEvent('mikaraoke:exported', { detail: { blob: blob, name: name, mimeType: r.mimeType } }));
+  setExportStatus((r.msg ? r.msg + ' ' : '') + r.range.label + ' 영상을 만들었어요. QR 코드로 휴대폰에 받아 가세요.');
 }
 
 function initVideoExport() {
