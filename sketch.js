@@ -1770,6 +1770,16 @@ function renderYouTubeSearchResults(j) {
   });
 }
 
+// config.js 키가 없으면(배포 사이트) Vercel 서버(api/yt-search)에 검색을 대신 부탁해요
+function ytProxySearch(q) {
+  return fetch('/api/yt-search?q=' + encodeURIComponent(q)).then(function (r) {
+    return r.json().catch(function () { return null; }).then(function (j) {
+      if (!r.ok) throw ytApiError(r.status, j);
+      return j;
+    });
+  });
+}
+
 function searchYouTube() {
   const q = $('ytQuery').value.trim();
   if (!q) return;
@@ -1785,15 +1795,6 @@ function searchYouTube() {
   }
 
   const requestId = ++ytSearchRequestSequence;
-
-  if (!hasConfiguredYouTubeKeys()) {
-    ytSafeRecordDiagnosticEvent({
-      category: 'api_failure', source: 'youtube_search', event: 'search_request_failed',
-      searchRequestId: requestId, errorCode: 'NO_API_KEY', errorClass: 'no_api_key'
-    });
-    setYt('YouTube 검색 설정이 없습니다. config.example.js를 config.js로 복사하고 팀 승인 키를 설정한 뒤 새로고침해 주세요.');
-    return;
-  }
 
   setYt('YouTube에서 검색하는 중…');
 
@@ -1826,13 +1827,15 @@ function searchYouTube() {
 
   ytSearchInFlight.set(normalizedQuery, requestId);
 
-  ytFetch('https://www.googleapis.com/youtube/v3/search', {
-    part: 'snippet',
-    type: 'video',
-    videoEmbeddable: 'true',
-    maxResults: '8',
-    q: q
-  }, { searchRequestId: requestId })
+  (hasConfiguredYouTubeKeys()
+    ? ytFetch('https://www.googleapis.com/youtube/v3/search', {
+        part: 'snippet',
+        type: 'video',
+        videoEmbeddable: 'true',
+        maxResults: '8',
+        q: q
+      }, { searchRequestId: requestId })
+    : ytProxySearch(q))
     .then(function (j) {
       const cacheable = j && typeof j === 'object' && Array.isArray(j.items) && j.items.every(function (item) {
         return item && typeof item === 'object' && item.id && typeof item.id === 'object' &&
